@@ -1,0 +1,30 @@
+# Сборка Maven / jpackage / Inno Setup
+target/
+dist/
+*.log
+
+# Payload: бинарники и готовые ресурсы Minecraft кладутся локально (см. payload/README.txt)
+payload/authlib-injector.jar
+payload/assets/
+payload/libraries/
+payload/versions/
+
+# Worker
+worker/node_modules/
+worker/.wrangler/
+worker/.dev.vars
+
+# Референсы дизайна (не входят в сборку и релизы)
+asset/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# Прочее
+Thumbs.db
+desktop.ini

@@ -1,0 +1,426 @@
+/*
+ * StoneAwakening Launcher — стили элементов управления.
+ * Палитра и геометрия повторяют утверждённый макет (кремовый фон, тёмно-зелёный текст,
+ * зелёные акценты #1B8020). Шрифт Russo One подключается программно (Theme.loadFonts).
+ */
+
+/*
+ * Корень сцены прозрачный: окно имеет скруглённые углы (StageStyle.TRANSPARENT),
+ * и белый фон Modena (#F4F4F4) не должен просвечивать в углах окна.
+ */
+.root {
+    -fx-background-color: transparent;
+}
+
+/* ==================== Поля ввода ==================== */
+.login-field,
+.ui-field {
+    -fx-background-color: #FFFCF5;
+    -fx-background-radius: 14px;
+    -fx-border-color: #E3D2BC;
+    -fx-border-radius: 14px;
+    -fx-border-width: 1.6px;
+    -fx-padding: 0 16 0 16;
+    -fx-text-fill: #0B4A17;
+    -fx-prompt-text-fill: #AAA498;
+    -fx-highlight-fill: #CCEDA8;
+    -fx-highlight-text-fill: #064715;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+    -fx-background-insets: 0;
+}
+
+.login-field:focused,
+.ui-field:focused {
+    -fx-border-color: #1B8020;
+    -fx-background-color: #FFFFFF;
+}
+
+.login-field:disabled,
+.ui-field:disabled {
+    -fx-opacity: 0.6;
+}
+
+/* Внутренние поля кастомного поля пароля: рамку и фон рисует PasswordInput. */
+.password-input-field {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+    -fx-padding: 0;
+    -fx-text-fill: #0B4A17;
+    -fx-prompt-text-fill: #AAA498;
+    -fx-highlight-fill: #CCEDA8;
+    -fx-highlight-text-fill: #064715;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+
+.password-input-field:focused {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.password-input-field:disabled {
+    -fx-opacity: 0.6;
+}
+
+/* ==================== Чекбокс «Запомнить меня» ==================== */
+.remember-check {
+    -fx-text-fill: #6E6D65;
+    -fx-cursor: hand;
+}
+
+.remember-check .box {
+    -fx-background-color: #FFFCF5;
+    -fx-background-radius: 6px;
+    -fx-border-color: #D9C6B0;
+    -fx-border-radius: 6px;
+    -fx-border-width: 1.6px;
+    -fx-padding: 3px;
+}
+
+.remember-check:hover .box {
+    -fx-border-color: #1B8020;
+}
+
+.remember-check:selected .box {
+    -fx-background-color: #1B8020;
+    -fx-border-color: #1B8020;
+}
+
+.remember-check .mark {
+    -fx-background-color: transparent;
+    -fx-padding: 3.5px;
+}
+
+.remember-check:selected .mark {
+    -fx-background-color: white;
+}
+
+.remember-check .text {
+    -fx-font-smoothing-type: gray;
+}
+
+/* ==================== Кнопки ==================== */
+.login-primary,
+.ui-button-primary {
+    -fx-background-color: linear-gradient(to bottom, #1E8924, #197A1E);
+    -fx-background-radius: 16px;
+    -fx-border-color: transparent;
+    -fx-text-fill: white;
+    -fx-cursor: hand;
+    -fx-padding: 0 18 0 18;
+    -fx-background-insets: 0;
+    -fx-effect: dropshadow(gaussian, rgba(22, 98, 28, 0.22), 14, 0, 0, 4);
+}
+
+.login-primary:hover,
+.ui-button-primary:hover {
+    -fx-background-color: linear-gradient(to bottom, #23982A, #1C8421);
+}
+
+.login-primary:pressed,
+.ui-button-primary:pressed {
+    -fx-background-color: #176C1B;
+}
+
+.login-primary:disabled,
+.ui-button-primary:disabled {
+    -fx-opacity: 0.62;
+}
+
+.login-secondary,
+.ui-button-secondary {
+    -fx-background-color: rgba(255, 252, 246, 0.92);
+    -fx-background-radius: 16px;
+    -fx-border-color: #DCCAB4;
+    -fx-border-radius: 16px;
+    -fx-border-width: 1.6px;
+    -fx-text-fill: #0B4A17;
+    -fx-cursor: hand;
+    -fx-padding: 0 16 0 16;
+    -fx-background-insets: 0;
+    -fx-border-insets: 0;
+}
+
+.login-secondary:hover,
+.ui-button-secondary:hover {
+    -fx-background-color: #F1F8E7;
+    -fx-border-color: #1B8020;
+}
+
+.login-secondary:pressed,
+.ui-button-secondary:pressed {
+    -fx-background-color: #E4F0D5;
+}
+
+.login-secondary:disabled,
+.ui-button-secondary:disabled {
+    -fx-opacity: 0.6;
+}
+
+.ui-button-danger {
+    -fx-background-color: #FBEAE5;
+    -fx-background-radius: 16px;
+    -fx-border-color: #F0CFC5;
+    -fx-border-radius: 16px;
+    -fx-border-width: 1.6px;
+    -fx-cursor: hand;
+    -fx-padding: 0 14 0 14;
+    -fx-background-insets: 0;
+    -fx-border-insets: 0;
+}
+
+.ui-button-danger:hover {
+    -fx-background-color: #F7DCD5;
+    -fx-border-color: #D98B7A;
+}
+
+.ui-button-danger:pressed {
+    -fx-background-color: #F3D0C7;
+}
+
+.ui-button-danger:disabled {
+    -fx-opacity: 0.5;
+}
+
+/* ==================== Ползунок RAM ==================== */
+.ram-slider {
+    -fx-padding: 8 0 8 0;
+    -fx-cursor: hand;
+}
+
+.ram-slider .track {
+    -fx-background-color: #E9DDCC;
+    -fx-background-radius: 8px;
+    -fx-background-insets: 0;
+    -fx-pref-height: 12px;
+}
+
+.ram-slider .thumb {
+    -fx-background-color: #1B8020, white;
+    -fx-background-insets: 0, 4px;
+    -fx-background-radius: 999px, 999px;
+    -fx-padding: 14px;
+    -fx-effect: dropshadow(gaussian, rgba(20, 80, 25, 0.32), 10, 0, 0, 2);
+    -fx-cursor: hand;
+}
+
+.ram-slider .thumb:hover {
+    -fx-background-color: #22942A, white;
+}
+
+.ram-slider:focused .thumb {
+    -fx-background-color: #1B8020, white;
+}
+
+/* ==================== Прокрутка списка модов ==================== */
+.mods-scroll {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+    -fx-border-color: transparent;
+}
+
+.mods-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.mods-scroll > .corner {
+    -fx-background-color: transparent;
+}
+
+.mods-scroll .scroll-bar:vertical {
+    -fx-background-color: transparent;
+    -fx-pref-width: 12px;
+    -fx-padding: 2 0 2 0;
+}
+
+.mods-scroll .scroll-bar:vertical .track {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.mods-scroll .scroll-bar:vertical .thumb {
+    -fx-background-color: #D8C9B5;
+    -fx-background-radius: 8px;
+    -fx-background-insets: 0 2 0 2;
+}
+
+.mods-scroll .scroll-bar:vertical .thumb:hover {
+    -fx-background-color: #C4B199;
+}
+
+.mods-scroll .scroll-bar .increment-button,
+.mods-scroll .scroll-bar .decrement-button {
+    -fx-padding: 0;
+    -fx-pref-height: 0;
+    -fx-opacity: 0;
+}
+
+.mods-scroll .scroll-bar .increment-arrow,
+.mods-scroll .scroll-bar .decrement-arrow {
+    -fx-padding: 0;
+    -fx-shape: "";
+}
+
+.mods-scroll .scroll-bar:horizontal {
+    -fx-pref-height: 0;
+    -fx-opacity: 0;
+}
+
+.mod-search-field {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-border-color: transparent;
+    -fx-padding: 0 4 0 4;
+    -fx-text-fill: #0B4A17;
+    -fx-prompt-text-fill: #9C978B;
+    -fx-highlight-fill: #CCEDA8;
+    -fx-highlight-text-fill: #064715;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+
+/* ==================== Карточки модов ==================== */
+.mod-card {
+    -fx-background-color: #FFFCF7;
+    -fx-background-radius: 20px;
+    -fx-border-color: #EADCC9;
+    -fx-border-radius: 20px;
+    -fx-border-width: 1.5px;
+    -fx-padding: 11 14 11 12;
+}
+
+.mod-card:hover {
+    -fx-border-color: #D6C3AB;
+    -fx-background-color: #FFFFFF;
+}
+
+.mod-icon-tile {
+    -fx-background-color: linear-gradient(to bottom, #E4F2D1, #CEE9AC);
+    -fx-background-radius: 18px;
+}
+
+.mod-badge-server,
+.mod-badge-personal {
+    -fx-background-radius: 9px;
+    -fx-padding: 2 9 2 9;
+    -fx-font-family: "Russo One";
+    -fx-font-size: 11.5px;
+    -fx-font-weight: bold;
+    -fx-graphic-text-gap: 0;
+}
+
+.mod-badge-server {
+    -fx-background-color: #DDEFD3;
+    -fx-text-fill: #1B6B21;
+}
+
+.mod-badge-personal {
+    -fx-background-color: #F3E7D4;
+    -fx-text-fill: #7A5A2B;
+}
+
+/* ==================== Бейджи аккаунта ==================== */
+.account-badge-online,
+.account-badge-offline {
+    -fx-background-radius: 11px;
+    -fx-padding: 5 13 5 13;
+    -fx-font-family: "Russo One";
+    -fx-font-size: 13.5px;
+    -fx-font-weight: bold;
+}
+
+.account-badge-online {
+    -fx-background-color: #DDEFD3;
+    -fx-text-fill: #1B6B21;
+}
+
+.account-badge-offline {
+    -fx-background-color: #F3E7D4;
+    -fx-text-fill: #7A5A2B;
+}
+
+/* ==================== Лог ошибки в Crash Monitor ==================== */
+.crash-log {
+    -fx-font-family: "Consolas", "Courier New", monospace;
+    -fx-font-size: 13px;
+    -fx-text-fill: #16351C;
+    -fx-background-color: #F7F1E6;
+    -fx-background-radius: 14px;
+    -fx-border-color: #E3D2BC;
+    -fx-border-radius: 14px;
+    -fx-border-width: 1.5px;
+    -fx-background-insets: 0;
+    -fx-highlight-fill: #CCEDA8;
+    -fx-highlight-text-fill: #064715;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+
+.crash-log .content {
+    -fx-background-color: #F7F1E6;
+    -fx-background-radius: 14px;
+    -fx-padding: 10px;
+}
+
+.crash-log .scroll-pane,
+.crash-log .scroll-pane .viewport {
+    -fx-background-color: transparent;
+}
+
+.crash-log .scroll-bar:vertical,
+.crash-log .scroll-bar:horizontal {
+    -fx-background-color: transparent;
+}
+
+.crash-log .scroll-bar .thumb {
+    -fx-background-color: #D0BFA9;
+    -fx-background-radius: 8px;
+}
+
+.crash-log .scroll-bar .track {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.crash-log .scroll-bar .increment-button,
+.crash-log .scroll-bar .decrement-button {
+    -fx-padding: 2;
+}
+
+.crash-log .corner {
+    -fx-background-color: transparent;
+}
+
+/* ==================== Прогресс обновления ==================== */
+.update-progress {
+    -fx-accent: #1B8020;
+    -fx-pref-height: 16px;
+}
+
+.update-progress .track {
+    -fx-background-color: #EADCC9;
+    -fx-background-radius: 9px;
+    -fx-background-insets: 0;
+}
+
+.update-progress .bar {
+    -fx-background-color: linear-gradient(to right, #1E8924, #3BAA42);
+    -fx-background-radius: 9px;
+    -fx-background-insets: 0;
+    -fx-padding: 8px;
+}
+
+/* ==================== Подсказки ==================== */
+.tooltip {
+    -fx-background-color: rgba(11, 74, 23, 0.95);
+    -fx-background-radius: 10px;
+    -fx-text-fill: white;
+    -fx-font-family: "Russo One";
+    -fx-font-size: 13px;
+    -fx-padding: 7 12 7 12;
+}

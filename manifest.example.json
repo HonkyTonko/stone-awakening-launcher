@@ -1,0 +1,25 @@
+{
+  "schema": 2,
+  "generatedAt": "2026-12-28T18:00:00Z",
+  "launcherVersion": "1.0.1",
+  "launcherDownloadUrl": "https://github.com/BlueScreen120/stone-awakening-launcher/releases/download/v1.0.1/StoneAwakening-Setup-1.0.1.exe",
+  "launcherSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "launcherSize": 31133046,
+  "launcherNotes": "Что нового в этой версии (необязательный текст для окна обновления).",
+  "minLauncherVersion": "1.0.0",
+  "filesRevision": "0123456789abcdef",
+  "files": [
+    {
+      "path": "mods/create-1.21.1.jar",
+      "url": "https://raw.githubusercontent.com/BlueScreen120/stone-awakening-updates/0123456789abcdef0123456789abcdef01234567/server-files/mods/create-1.21.1.jar",
+      "sha256": "a65a4126574279eed61fd150e72eb34b33d433c3fd12db724d7fdf673a9dfa9b",
+      "size": 12345678
+    },
+    {
+      "path": "config/create-common.toml",
+      "url": "https://raw.githubusercontent.com/BlueScreen120/stone-awakening-updates/0123456789abcdef0123456789abcdef01234567/server-files/config/create-common.toml",
+      "sha256": "4f6c485822019bc312a7f5ddd6f10d6987c983d4e202fb9b0a8c165380aeee7b",
+      "size": 1024
+    }
+  ]
+}
