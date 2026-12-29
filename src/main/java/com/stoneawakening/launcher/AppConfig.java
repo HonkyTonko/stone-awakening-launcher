@@ -54,10 +54,10 @@ public final class AppConfig {
     public static final String NICKNAME_RULE = "3–16 символов: латиница, цифры и «_»";
 
     /** Cloudflare Workers API. Адрес задеплоенного воркера stone-awakening-accounts. */
-    public static final String WORKER_API_URL = "https://stone-awakening-accounts.bluescreen120.workers.dev";
+    public static final String WORKER_API_URL = "https://stone-awakening-accounts.honkytonko.workers.dev";
 
     /** Сайт Stone Awakening: кнопка регистрации в форме входа открывает эту страницу в браузере. */
-    public static final String REGISTER_URL = "https://bluescreen120.github.io/stone-awakening/";
+    public static final String REGISTER_URL = "https://honkytonko.github.io/stone-awakening/";
 
     /** Сообщество Stone Awakening: кнопки Discord и Telegram в боковой панели. */
     public static final String DISCORD_URL = "https://discord.gg/puMBnfTTk8";
@@ -65,11 +65,11 @@ public final class AppConfig {
 
     /** Единый манифест обновлений на GitHub (репозиторий stone-awakening-updates). */
     public static final String MANIFEST_URL =
-            "https://raw.githubusercontent.com/BlueScreen120/stone-awakening-updates/main/manifest.json";
+            "https://raw.githubusercontent.com/HonkyTonko/stone-awakening-updates/main/manifest.json";
 
     /** Ссылка на страницу релизов лаунчера (для ручной установки/скачивания). */
     public static final String RELEASES_URL =
-            "https://github.com/BlueScreen120/stone-awakening-launcher/releases/latest";
+            "https://github.com/HonkyTonko/stone-awakening-launcher/releases/latest";
 
     /**
      * Версия самого лаунчера. Берётся из version.properties, который Maven фильтрует

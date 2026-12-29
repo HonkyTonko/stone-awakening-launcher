@@ -21,13 +21,13 @@
 # Если содержимое манифеста не изменилось (кроме generatedAt), существующий файл не перезаписывается.
 #
 # Пример (локально):
-#   .\scripts\build-manifest.ps1 -FilesDir .\server-files -Repo BlueScreen120/stone-awakening-updates `
+#   .\scripts\build-manifest.ps1 -FilesDir .\server-files -Repo HonkyTonko/stone-awakening-updates `
 #       -CommitSha (git rev-parse HEAD) -LauncherReleaseFile .\launcher-release.json -Output .\manifest.json
 
 [CmdletBinding()]
 param(
     [string]$FilesDir = 'server-files',
-    [string]$Repo = 'BlueScreen120/stone-awakening-updates',
+    [string]$Repo = 'HonkyTonko/stone-awakening-updates',
     [string]$CommitSha = '',
     [string]$LauncherReleaseFile = 'launcher-release.json',
     [string]$Output = 'manifest.json',

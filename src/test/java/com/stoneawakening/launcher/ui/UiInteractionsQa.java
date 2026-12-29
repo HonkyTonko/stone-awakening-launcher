@@ -261,7 +261,7 @@ public final class UiInteractionsQa extends Application {
                     registerButton.isVisible() && !registerButton.isDisabled()
                             && "Зарегистрироваться на сайте".equals(registerButton.getText()));
             check("ссылка регистрации ведёт на сайт Stone Awakening",
-                    "https://bluescreen120.github.io/stone-awakening/".equals(AppConfig.REGISTER_URL));
+                    "https://honkytonko.github.io/stone-awakening/".equals(AppConfig.REGISTER_URL));
         });
         step(120, () -> {
             loginField.clear();

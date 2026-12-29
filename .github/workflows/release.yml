@@ -118,7 +118,7 @@ jobs:
             client_payload = @{ version = "${{ steps.version.outputs.version }}" }
           } | ConvertTo-Json -Depth 4
           try {
-            Invoke-RestMethod -Method Post -Uri 'https://api.github.com/repos/BlueScreen120/stone-awakening-updates/dispatches' -Headers $headers -Body $body -ContentType 'application/json' | Out-Null
+            Invoke-RestMethod -Method Post -Uri 'https://api.github.com/repos/HonkyTonko/stone-awakening-updates/dispatches' -Headers $headers -Body $body -ContentType 'application/json' | Out-Null
             Write-Host 'Updates repository dispatch sent.'
           } catch {
             Write-Warning "Не удалось отправить repository_dispatch: $($_.Exception.Message). Манифест обновится по расписанию."

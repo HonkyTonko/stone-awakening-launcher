@@ -32,11 +32,11 @@
 - **Плавные анимации**: появление экранов и переход «вход ↔ профиль», наведение/нажатие кнопок, плиток сайдбара,
   карточки сборки и переключателей, плавное появление модальных окон, меню аккаунта и уведомлений.
 - **Авторизация через Stone Awakening Accounts API**: тот же аккаунт, что и на сайте
-  (Cloudflare Worker + D1, `https://stone-awakening-accounts.bluescreen120.workers.dev`):
+  (Cloudflare Worker + D1, `https://stone-awakening-accounts.honkytonko.workers.dev`):
   `POST /api/login` (`username`, `password` → `token`, `user`), проверка сохранённой сессии через `GET /api/me`
   (`Authorization: Bearer`), отзыв токена через `POST /api/logout`, сохранение `session.json` только при
   «Запомнить меня». Пароль никогда не сохраняется на диск. В форме входа есть кнопка
-  **«Зарегистрироваться на сайте»** — она открывает <https://bluescreen120.github.io/stone-awakening/> в браузере;
+  **«Зарегистрироваться на сайте»** — она открывает <https://honkytonko.github.io/stone-awakening/> в браузере;
   оффлайн-входа в интерфейсе нет.
 - **Локальные скины из PNG (drag & drop)**: на вкладке «Скины» достаточно перетащить PNG-файл скина Minecraft
   (`64×64` или `64×32`) в большую карточку-зону; она же открывает выбор файла по клику. Лаунчер проверяет PNG
@@ -198,12 +198,12 @@ java --module-path "$env:USERPROFILE\.m2\repository\org\openjfx\javafx-base\21.0
 Все ключевые константы — в `src/main/java/com/stoneawakening/launcher/AppConfig.java`:
 
 ```java
-public static final String WORKER_API_URL = "https://stone-awakening-accounts.bluescreen120.workers.dev";
-public static final String REGISTER_URL = "https://bluescreen120.github.io/stone-awakening/";
+public static final String WORKER_API_URL = "https://stone-awakening-accounts.honkytonko.workers.dev";
+public static final String REGISTER_URL = "https://honkytonko.github.io/stone-awakening/";
 public static final String MANIFEST_URL =
-        "https://raw.githubusercontent.com/BlueScreen120/stone-awakening-updates/main/manifest.json";
+        "https://raw.githubusercontent.com/HonkyTonko/stone-awakening-updates/main/manifest.json";
 public static final String RELEASES_URL =
-        "https://github.com/BlueScreen120/stone-awakening-launcher/releases/latest";
+        "https://github.com/HonkyTonko/stone-awakening-launcher/releases/latest";
 // Версия лаунчера — из version.properties (Maven фильтрует её из project.version в pom.xml):
 public static final String CURRENT_LAUNCHER_VERSION = loadLauncherVersion();
 public static final String DISPLAY_VERSION_TITLE = "NeoForge";
@@ -322,7 +322,7 @@ Start-Process .\dist\installer\StoneAwakening-Setup-1.0.1.exe -ArgumentList '/VE
 ### 4. Публикация лаунчера и обновлений (GitHub)
 
 Исходники и релизы лаунчера — в репозитории
-[`BlueScreen120/stone-awakening-launcher`](https://github.com/BlueScreen120/stone-awakening-launcher):
+[`HonkyTonko/stone-awakening-launcher`](https://github.com/HonkyTonko/stone-awakening-launcher):
 
 - `.github/workflows/ci.yml` — `mvnw test` на каждый push в `main` и pull request;
 - `.github/workflows/release.yml` — по тегу `vX.Y.Z`: проверяет совпадение тега с `pom.xml`, прогоняет тесты,
@@ -344,7 +344,7 @@ git push origin v1.0.2
 ```
 
 **Как выпустить обновление серверных модов/конфигов:** без релиза лаунчера — изменить файлы в
-`server-files/` репозитория [`BlueScreen120/stone-awakening-updates`](https://github.com/BlueScreen120/stone-awakening-updates)
+`server-files/` репозитория [`HonkyTonko/stone-awakening-updates`](https://github.com/HonkyTonko/stone-awakening-updates)
 (через `git push` или кнопкой **Add file → Upload files** на сайте GitHub). Workflow `Publish manifest` проверит файлы,
 посчитает SHA-256/размеры, пересоберёт `manifest.json` со ссылками, привязанными к commit SHA, и закоммитит его.
 Если проверка не прошла, манифест не меняется. Подробнее — в README репозитория обновлений.
@@ -352,9 +352,9 @@ git push origin v1.0.2
 ## Авторизация и аккаунты
 
 Лаунчер использует **Stone Awakening Accounts API** — тот же аккаунт, что и на сайте
-(`https://stone-awakening-accounts.bluescreen120.workers.dev`, Cloudflare Worker + D1, развёрнут отдельно от
+(`https://stone-awakening-accounts.honkytonko.workers.dev`, Cloudflare Worker + D1, развёрнут отдельно от
 лаунчера). Регистрация выполняется на сайте:
-кнопка **«Зарегистрироваться на сайте»** в форме входа открывает `https://bluescreen120.github.io/stone-awakening/`
+кнопка **«Зарегистрироваться на сайте»** в форме входа открывает `https://honkytonko.github.io/stone-awakening/`
 в браузере по умолчанию, после регистрации в лаунчере вводятся тот же никнейм и пароль. Оффлайн-входа в интерфейсе нет.
 
 - `POST /api/login` с телом `{ "username": "<ник>", "password": "<пароль>" }` →
@@ -387,11 +387,11 @@ git push origin v1.0.2
 
 | Репозиторий | Что внутри | Кто пишет |
 |---|---|---|
-| `BlueScreen120/stone-awakening-launcher` | исходники лаунчера, workflows `ci.yml` и `release.yml`, GitHub Releases с установщиком и `SHA256SUMS.txt` | вы (коммиты, теги `vX.Y.Z`) |
-| `BlueScreen120/stone-awakening-updates` | `server-files/` (моды, конфиги, kubejs, resourcepacks, shaderpacks, defaultconfigs), `launcher-release.json`, `manifest.json`, workflow `Publish manifest` | вы — `server-files/`; GitHub Actions — `launcher-release.json` и `manifest.json` |
+| `HonkyTonko/stone-awakening-launcher` | исходники лаунчера, workflows `ci.yml` и `release.yml`, GitHub Releases с установщиком и `SHA256SUMS.txt` | вы (коммиты, теги `vX.Y.Z`) |
+| `HonkyTonko/stone-awakening-updates` | `server-files/` (моды, конфиги, kubejs, resourcepacks, shaderpacks, defaultconfigs), `launcher-release.json`, `manifest.json`, workflow `Publish manifest` | вы — `server-files/`; GitHub Actions — `launcher-release.json` и `manifest.json` |
 
 `AppConfig.MANIFEST_URL` =
-`https://raw.githubusercontent.com/BlueScreen120/stone-awakening-updates/main/manifest.json`.
+`https://raw.githubusercontent.com/HonkyTonko/stone-awakening-updates/main/manifest.json`.
 
 ### Как обновляются серверные моды (вы → игроки)
 
@@ -433,14 +433,14 @@ git push origin v1.0.2
   "schema": 2,
   "generatedAt": "2026-12-28T18:00:00Z",
   "launcherVersion": "1.0.1",
-  "launcherDownloadUrl": "https://github.com/BlueScreen120/stone-awakening-launcher/releases/download/v1.0.1/StoneAwakening-Setup-1.0.1.exe",
+  "launcherDownloadUrl": "https://github.com/HonkyTonko/stone-awakening-launcher/releases/download/v1.0.1/StoneAwakening-Setup-1.0.1.exe",
   "launcherSha256": "0000000000000000000000000000000000000000000000000000000000000000",
   "launcherSize": 31133046,
   "launcherNotes": "Что нового в этой версии",
   "minLauncherVersion": "1.0.0",
   "filesRevision": "0123456789abcdef",
   "files": [
-    { "path": "mods/create-1.21.1.jar", "url": "https://raw.githubusercontent.com/BlueScreen120/stone-awakening-updates/0123456789abcdef0123456789abcdef01234567/server-files/mods/create-1.21.1.jar", "sha256": "a65a...", "size": 12345678 }
+    { "path": "mods/create-1.21.1.jar", "url": "https://raw.githubusercontent.com/HonkyTonko/stone-awakening-updates/0123456789abcdef0123456789abcdef01234567/server-files/mods/create-1.21.1.jar", "sha256": "a65a...", "size": 12345678 }
   ]
 }
 ```
@@ -457,7 +457,7 @@ git push origin v1.0.2
 
 ```powershell
 .\scripts\build-manifest.ps1 -FilesDir .\server-files `
-  -Repo BlueScreen120/stone-awakening-updates `
+  -Repo HonkyTonko/stone-awakening-updates `
   -CommitSha (git rev-parse HEAD) `
   -LauncherReleaseFile .\launcher-release.json `
   -Output .\manifest.json
@@ -656,7 +656,7 @@ git push origin v1.0.2
   сохранение скина после выхода, выход из аккаунта;
 - живое окно: ресайз за края и углы (E/S/NW/SE, ограничение 980×558), прозрачные скруглённые углы, разворот
   двойным кликом по фону и кнопкой, сворачивание окна, закрытие кнопкой, сохранение и восстановление размера;
-- живой вход через настоящий `https://stone-awakening-accounts.bluescreen120.workers.dev`: временный аккаунт
+- живой вход через настоящий `https://stone-awakening-accounts.honkytonko.workers.dev`: временный аккаунт
   зарегистрирован через `/api/register`, затем кодом лаунчера выполнены `loginOnline` → `validateSession`
   (`GET /api/me`) → `logout` (токен отозван, `GET /api/me` вернул `401`) → повторный вход; временный аккаунт
   удалён через `/api/delete-account`, после чего вход по нему возвращает `404 USER_NOT_FOUND`.
@@ -689,7 +689,7 @@ git push origin v1.0.2
 - `authlib-injector` в поставку не входит: скачайте его скриптом `scripts\fetch-authlib.ps1` или вручную
   и положите в `payload\authlib-injector.jar` (рядом с `.exe`). Без него игра запускается, но скины не подгружаются.
 - Аккаунт для входа в лаунчер регистрируется на сайте Stone Awakening (кнопка «Зарегистрироваться на сайте»
-  открывает `https://bluescreen120.github.io/stone-awakening/` в браузере) — отдельной регистрации в лаунчере нет;
+  открывает `https://honkytonko.github.io/stone-awakening/` в браузере) — отдельной регистрации в лаунчере нет;
   если ника нет в базе, сервер вернёт понятное сообщение с предложением зарегистрироваться.
 - Сервер `play.stoneawakening.ru` и его режим проверки входа настраиваются отдельно; лаунчер передаёт ник,
   UUID `OfflinePlayer:<ник>` и токен сессии, а локальный скин из `cache\skin.png` отдаёт Yggdrasil-сервер.

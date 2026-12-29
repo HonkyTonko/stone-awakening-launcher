@@ -72,7 +72,7 @@ class ManifestServiceTest {
         body.set("""
                 {
                   "launcherVersion": "1.2.0",
-                  "launcherDownloadUrl": "https://github.com/BlueScreen120/NEW_REPO/releases/download/v1.2.0/StoneAwakening.exe",
+                  "launcherDownloadUrl": "https://github.com/HonkyTonko/NEW_REPO/releases/download/v1.2.0/StoneAwakening.exe",
                   "files": [
                     {"path": "mods/jei.jar", "url": "https://cdn.example/jei.jar", "sha256": "%s"},
                     {"path": "config/server.toml", "url": "https://cdn.example/server.toml", "sha256": "%s"}
@@ -134,14 +134,14 @@ class ManifestServiceTest {
                   "schema": 2,
                   "generatedAt": "2026-12-28T18:00:00Z",
                   "launcherVersion": "9.8.7",
-                  "launcherDownloadUrl": "https://github.com/BlueScreen120/stone-awakening-launcher/releases/download/v9.8.7/StoneAwakening-Setup-9.8.7.exe",
+                  "launcherDownloadUrl": "https://github.com/HonkyTonko/stone-awakening-launcher/releases/download/v9.8.7/StoneAwakening-Setup-9.8.7.exe",
                   "launcherSha256": "%s",
                   "launcherSize": 31133046,
                   "launcherNotes": "Что нового",
                   "minLauncherVersion": "9.0.0",
                   "filesRevision": "0123456789abcdef",
                   "files": [
-                    {"path": "mods/jei.jar", "url": "https://raw.githubusercontent.com/BlueScreen120/stone-awakening-updates/abc/server-files/mods/jei.jar", "sha256": "%s", "size": 1234}
+                    {"path": "mods/jei.jar", "url": "https://raw.githubusercontent.com/HonkyTonko/stone-awakening-updates/abc/server-files/mods/jei.jar", "sha256": "%s", "size": 1234}
                   ]
                 }
                 """.formatted("c".repeat(64), "d".repeat(64)));
