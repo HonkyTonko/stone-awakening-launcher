@@ -32,7 +32,7 @@
 - **Плавные анимации**: появление экранов и переход «вход ↔ профиль», наведение/нажатие кнопок, плиток сайдбара,
   карточки сборки и переключателей, плавное появление модальных окон, меню аккаунта и уведомлений.
 - **Авторизация через Stone Awakening Accounts API**: тот же аккаунт, что и на сайте
-  (Cloudflare Worker + D1, `https://stone-awakening-accounts.honkytonko.workers.dev`):
+  (Cloudflare Worker + D1, `https://stone-awakening-accounts.bluescreen120.workers.dev`):
   `POST /api/login` (`username`, `password` → `token`, `user`), проверка сохранённой сессии через `GET /api/me`
   (`Authorization: Bearer`), отзыв токена через `POST /api/logout`, сохранение `session.json` только при
   «Запомнить меня». Пароль никогда не сохраняется на диск. В форме входа есть кнопка
@@ -198,7 +198,7 @@ java --module-path "$env:USERPROFILE\.m2\repository\org\openjfx\javafx-base\21.0
 Все ключевые константы — в `src/main/java/com/stoneawakening/launcher/AppConfig.java`:
 
 ```java
-public static final String WORKER_API_URL = "https://stone-awakening-accounts.honkytonko.workers.dev";
+public static final String WORKER_API_URL = "https://stone-awakening-accounts.bluescreen120.workers.dev";
 public static final String REGISTER_URL = "https://honkytonko.github.io/stone-awakening/";
 public static final String MANIFEST_URL =
         "https://raw.githubusercontent.com/HonkyTonko/stone-awakening-updates/main/manifest.json";
@@ -352,7 +352,7 @@ git push origin v1.0.2
 ## Авторизация и аккаунты
 
 Лаунчер использует **Stone Awakening Accounts API** — тот же аккаунт, что и на сайте
-(`https://stone-awakening-accounts.honkytonko.workers.dev`, Cloudflare Worker + D1, развёрнут отдельно от
+(`https://stone-awakening-accounts.bluescreen120.workers.dev`, Cloudflare Worker + D1, развёрнут отдельно от
 лаунчера). Регистрация выполняется на сайте:
 кнопка **«Зарегистрироваться на сайте»** в форме входа открывает `https://honkytonko.github.io/stone-awakening/`
 в браузере по умолчанию, после регистрации в лаунчере вводятся тот же никнейм и пароль. Оффлайн-входа в интерфейсе нет.
@@ -656,7 +656,7 @@ git push origin v1.0.2
   сохранение скина после выхода, выход из аккаунта;
 - живое окно: ресайз за края и углы (E/S/NW/SE, ограничение 980×558), прозрачные скруглённые углы, разворот
   двойным кликом по фону и кнопкой, сворачивание окна, закрытие кнопкой, сохранение и восстановление размера;
-- живой вход через настоящий `https://stone-awakening-accounts.honkytonko.workers.dev`: временный аккаунт
+- живой вход через настоящий `https://stone-awakening-accounts.bluescreen120.workers.dev`: временный аккаунт
   зарегистрирован через `/api/register`, затем кодом лаунчера выполнены `loginOnline` → `validateSession`
   (`GET /api/me`) → `logout` (токен отозван, `GET /api/me` вернул `401`) → повторный вход; временный аккаунт
   удалён через `/api/delete-account`, после чего вход по нему возвращает `404 USER_NOT_FOUND`.

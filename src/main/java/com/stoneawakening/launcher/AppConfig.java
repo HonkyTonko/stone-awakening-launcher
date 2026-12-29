@@ -54,7 +54,7 @@ public final class AppConfig {
     public static final String NICKNAME_RULE = "3–16 символов: латиница, цифры и «_»";
 
     /** Cloudflare Workers API. Адрес задеплоенного воркера stone-awakening-accounts. */
-    public static final String WORKER_API_URL = "https://stone-awakening-accounts.honkytonko.workers.dev";
+    public static final String WORKER_API_URL = "https://stone-awakening-accounts.bluescreen120.workers.dev";
 
     /** Сайт Stone Awakening: кнопка регистрации в форме входа открывает эту страницу в браузере. */
     public static final String REGISTER_URL = "https://honkytonko.github.io/stone-awakening/";
