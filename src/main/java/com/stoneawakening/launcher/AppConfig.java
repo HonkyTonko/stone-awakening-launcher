@@ -103,6 +103,46 @@ public final class AppConfig {
     public static final int MAX_RAM_MB_HARD = 32768;
     public static final int RAM_STEP_MB = 512;
     public static final int DEFAULT_RAM_MB = 4096;
+    /** Значение ramMb для режима «Авто»: 50% от общей оперативной памяти компьютера. */
+    public static final int RAM_AUTO = 0;
+    /** Доля общей оперативной памяти в режиме «Авто». */
+    public static final int RAM_AUTO_PERCENT = 50;
+
+    /** Общий объём оперативной памяти компьютера в мегабайтах (с запасным значением). */
+    public static int totalRamMb() {
+        try {
+            var os = java.lang.management.ManagementFactory.getOperatingSystemMXBean();
+            if (os instanceof com.sun.management.OperatingSystemMXBean sun) {
+                long totalMb = sun.getTotalMemorySize() / (1024L * 1024L);
+                if (totalMb > 0) {
+                    return (int) Math.min(Integer.MAX_VALUE, totalMb);
+                }
+            }
+        } catch (Throwable ignored) {
+            // не критично — используем запасное значение
+        }
+        return 16384;
+    }
+
+    /** Максимальное значение ползунка ОЗУ для компьютера с указанным объёмом памяти. */
+    public static int maxRamMb(int totalRamMb) {
+        int rounded = (int) ((totalRamMb / (long) RAM_STEP_MB) * RAM_STEP_MB);
+        return Math.max(2048, Math.min(MAX_RAM_MB_HARD, rounded));
+    }
+
+    /** Режим «Авто»: 50% от общей памяти, выровненные по шагу и ограниченные допустимыми рамками. */
+    public static int autoRamMb(int totalRamMb) {
+        long half = Math.round(totalRamMb * (RAM_AUTO_PERCENT / 100.0) / RAM_STEP_MB) * RAM_STEP_MB;
+        return (int) Math.max(MIN_RAM_MB, Math.min(maxRamMb(totalRamMb), half));
+    }
+
+    /** Значение ОЗУ для запуска игры: ручное значение из настроек или 50% при режиме «Авто». */
+    public static int resolveRamMb(int configuredRamMb) {
+        if (configuredRamMb <= 0) {
+            return autoRamMb(totalRamMb());
+        }
+        return Math.max(MIN_RAM_MB, Math.min(MAX_RAM_MB_HARD, configuredRamMb));
+    }
 
     public static final int HTTP_CONNECT_TIMEOUT_SECONDS = 10;
     /** Короткий connect-таймаут для API аккаунтов, чтобы быстро перейти на резервный порт. */

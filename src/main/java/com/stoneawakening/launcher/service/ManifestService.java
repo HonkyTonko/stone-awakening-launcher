@@ -2,6 +2,7 @@ package com.stoneawakening.launcher.service;
 
 import com.google.gson.JsonParseException;
 import com.stoneawakening.launcher.AppConfig;
+import com.stoneawakening.launcher.i18n.Text;
 import com.stoneawakening.launcher.model.Manifest;
 import com.stoneawakening.launcher.util.AppLog;
 import com.stoneawakening.launcher.util.JsonStore;
@@ -23,7 +24,7 @@ public final class ManifestService {
     public Manifest fetchManifest() throws IOException {
         String url = AppConfig.manifestUrl();
         if (url == null || url.isBlank()) {
-            throw new IOException("Адрес манифеста не задан");
+            throw new IOException(Text.MANIFEST_ERR_NO_URL.tr());
         }
         AppLog.info("Загрузка манифеста: " + url);
         String raw;
@@ -31,19 +32,19 @@ public final class ManifestService {
             raw = network.getString(url, AppConfig.MAX_MANIFEST_BYTES,
                     AppConfig.MANIFEST_REQUEST_TIMEOUT_SECONDS);
         } catch (IllegalArgumentException e) {
-            throw new IOException("Некорректный адрес манифеста: " + url, e);
+            throw new IOException(Text.MANIFEST_ERR_BAD_URL.tr(url), e);
         }
         Manifest manifest;
         try {
             manifest = json.fromJson(raw, Manifest.class);
         } catch (JsonParseException e) {
-            throw new IOException("manifest.json содержит некорректный JSON: " + e.getMessage(), e);
+            throw new IOException(Text.MANIFEST_ERR_BAD_JSON.tr(e.getMessage()), e);
         }
         if (manifest == null) {
-            throw new IOException("manifest.json пуст");
+            throw new IOException(Text.MANIFEST_ERR_EMPTY.tr());
         }
         if (manifest.getLauncherVersion() == null || manifest.getLauncherVersion().isBlank()) {
-            throw new IOException("В manifest.json отсутствует launcherVersion");
+            throw new IOException(Text.MANIFEST_ERR_NO_VERSION.tr());
         }
         manifest.setFiles(manifest.getFiles());
         return manifest;

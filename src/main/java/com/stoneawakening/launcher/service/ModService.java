@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.stoneawakening.launcher.LauncherPaths;
+import com.stoneawakening.launcher.i18n.Text;
 import com.stoneawakening.launcher.model.ModInfo;
 import com.stoneawakening.launcher.model.ServerFilesCache;
 import com.stoneawakening.launcher.util.AppLog;
@@ -117,12 +118,12 @@ public final class ModService {
     /** Переключает мод, переименовывая .jar <-> .jar.disabled. Кэш серверных файлов не меняется. */
     public ModInfo toggleMod(ModInfo mod) throws IOException {
         if (mod == null) {
-            throw new IOException("Мод не выбран");
+            throw new IOException(Text.MOD_ERROR_NOT_SELECTED.tr());
         }
         Path modsDir = paths.modsDir().toAbsolutePath().normalize();
         Path current = mod.file().toAbsolutePath().normalize();
         if (!current.startsWith(modsDir) || !Files.isRegularFile(current)) {
-            throw new IOException("Файл мода не найден: " + mod.baseName());
+            throw new IOException(Text.MOD_ERROR_FILE_NOT_FOUND.tr(mod.baseName()));
         }
         Path enabledPath = modsDir.resolve(mod.baseName());
         Path disabledPath = modsDir.resolve(mod.baseName() + ".disabled");
@@ -149,37 +150,37 @@ public final class ModService {
      */
     public ImportResult importPersonalMod(Path source) {
         if (source == null || source.getFileName() == null) {
-            return new ImportResult("", ImportStatus.REJECTED, "файл не выбран");
+            return new ImportResult("", ImportStatus.REJECTED, Text.MOD_IMPORT_NO_FILE.tr());
         }
         String fileName = source.getFileName().toString();
         if (!fileName.toLowerCase(Locale.ROOT).endsWith(".jar")) {
-            return new ImportResult(fileName, ImportStatus.REJECTED, "поддерживаются только .jar-файлы");
+            return new ImportResult(fileName, ImportStatus.REJECTED, Text.MOD_IMPORT_ONLY_JAR.tr());
         }
         Path src = source.toAbsolutePath().normalize();
         try {
             if (!Files.isRegularFile(src)) {
-                return new ImportResult(fileName, ImportStatus.REJECTED, "файл не найден");
+                return new ImportResult(fileName, ImportStatus.REJECTED, Text.MOD_IMPORT_NOT_FOUND.tr());
             }
             long size = Files.size(src);
             if (size <= 0) {
-                return new ImportResult(fileName, ImportStatus.REJECTED, "файл пустой");
+                return new ImportResult(fileName, ImportStatus.REJECTED, Text.MOD_IMPORT_EMPTY.tr());
             }
             if (size > MAX_IMPORT_BYTES) {
-                return new ImportResult(fileName, ImportStatus.REJECTED, "файл больше 256 МБ");
+                return new ImportResult(fileName, ImportStatus.REJECTED, Text.MOD_IMPORT_TOO_BIG.tr());
             }
             if (!isReadableJar(src)) {
-                return new ImportResult(fileName, ImportStatus.REJECTED, "файл повреждён или не является JAR");
+                return new ImportResult(fileName, ImportStatus.REJECTED, Text.MOD_IMPORT_CORRUPT.tr());
             }
             Path modsDir = paths.modsDir().toAbsolutePath().normalize();
             Files.createDirectories(modsDir);
             Path target = modsDir.resolve(fileName).normalize();
             if (!modsDir.equals(target.getParent())) {
-                return new ImportResult(fileName, ImportStatus.REJECTED, "недопустимое имя файла");
+                return new ImportResult(fileName, ImportStatus.REJECTED, Text.MOD_IMPORT_BAD_NAME.tr());
             }
             Path disabled = modsDir.resolve(fileName + ".disabled");
             if (Files.isRegularFile(target) && sameContent(src, target)) {
                 Files.deleteIfExists(disabled);
-                return new ImportResult(fileName, ImportStatus.SAME, "уже есть в папке mods");
+                return new ImportResult(fileName, ImportStatus.SAME, Text.MOD_IMPORT_ALREADY.tr());
             }
             boolean replace = Files.isRegularFile(target);
             Path tmp = Files.createTempFile(modsDir, ".mod-import-", ".tmp");
@@ -199,11 +200,11 @@ public final class ModService {
             return new ImportResult(fileName, status, "");
         } catch (AccessDeniedException e) {
             return new ImportResult(fileName, ImportStatus.REJECTED,
-                    "нет доступа к файлу (возможно, он занят другой программой)");
+                    Text.MOD_IMPORT_ACCESS_DENIED.tr());
         } catch (IOException | RuntimeException e) {
             String message = e.getMessage();
             return new ImportResult(fileName, ImportStatus.REJECTED,
-                    message == null || message.isBlank() ? "ошибка копирования" : message);
+                    message == null || message.isBlank() ? Text.MOD_IMPORT_COPY_ERROR.tr() : message);
         }
     }
 
@@ -440,7 +441,7 @@ public final class ModService {
     private static String readLimited(InputStream in, int maxBytes) throws IOException {
         byte[] bytes = in.readNBytes(maxBytes + 1);
         if (bytes.length > maxBytes) {
-            throw new IOException("Файл метаданных слишком большой");
+            throw new IOException(Text.MOD_ERR_META_TOO_BIG.tr());
         }
         return new String(bytes, StandardCharsets.UTF_8);
     }

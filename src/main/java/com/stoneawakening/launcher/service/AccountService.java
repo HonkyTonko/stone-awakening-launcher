@@ -3,6 +3,7 @@ package com.stoneawakening.launcher.service;
 import com.google.gson.JsonObject;
 import com.stoneawakening.launcher.AppConfig;
 import com.stoneawakening.launcher.LauncherPaths;
+import com.stoneawakening.launcher.i18n.Text;
 import com.stoneawakening.launcher.model.Account;
 import com.stoneawakening.launcher.model.AuthResult;
 import com.stoneawakening.launcher.model.Session;
@@ -65,17 +66,17 @@ public final class AccountService {
     public AuthResult loginOnline(String login, String password, boolean rememberMe) {
         String cleanLogin = login == null ? "" : login.trim();
         if (cleanLogin.isEmpty()) {
-            return AuthResult.failure("Введите никнейм.");
+            return AuthResult.failure(Text.LOGIN_ERROR_EMPTY_NICK.tr());
         }
         if (!AppConfig.isValidNickname(cleanLogin)) {
-            return AuthResult.failure("Никнейм: " + AppConfig.NICKNAME_RULE + ".");
+            return AuthResult.failure(Text.NICKNAME_ERROR.tr(Text.NICKNAME_RULE.tr()));
         }
         if (password == null || password.isEmpty()) {
-            return AuthResult.failure("Введите пароль.");
+            return AuthResult.failure(Text.LOGIN_ERROR_EMPTY_PASSWORD.tr());
         }
         String base = AppConfig.workerApiUrl();
         if (AppConfig.isWorkerPlaceholder(base)) {
-            return AuthResult.failure("Сервер авторизации не настроен (WORKER_API_URL). Укажите адрес API.");
+            return AuthResult.failure(Text.AUTH_NOT_CONFIGURED.tr());
         }
         JsonObject body = new JsonObject();
         body.addProperty("username", cleanLogin);
@@ -92,7 +93,7 @@ public final class AccountService {
                     ? data.getAsJsonObject("user") : null;
             String username = user == null ? "" : string(user, "username");
             if (token.isBlank() || username.isBlank()) {
-                return AuthResult.failure("Сервер вернул неполные данные аккаунта.");
+                return AuthResult.failure(Text.ACCOUNT_INCOMPLETE.tr());
             }
             Account account = new Account(
                     username,
@@ -111,11 +112,10 @@ public final class AccountService {
             AppLog.info("Выполнен вход через Stone Awakening Accounts API: " + username);
             return AuthResult.ok(account);
         } catch (IllegalArgumentException e) {
-            return AuthResult.failure("Некорректный адрес сервера авторизации.");
+            return AuthResult.failure(Text.ACCOUNT_BAD_URL.tr());
         } catch (IOException e) {
             AppLog.warn("Ошибка сети при входе: " + e.getMessage());
-            return AuthResult.networkFailure("Не удалось связаться с сервером авторизации. "
-                    + "Проверьте подключение к интернету.");
+            return AuthResult.networkFailure(Text.ACCOUNT_NETWORK_LOGIN.tr());
         }
     }
 
@@ -126,9 +126,9 @@ public final class AccountService {
             return message;
         }
         if (response.statusCode() >= 500) {
-            return "Сервер авторизации временно недоступен. Попробуйте позже.";
+            return Text.ACCOUNT_SERVER_TEMP.tr();
         }
-        return "Не удалось выполнить вход. Проверьте никнейм и пароль.";
+        return Text.ACCOUNT_LOGIN_FAILED.tr();
     }
 
     /** UUID игрока как в Minecraft для заданного ника (OfflinePlayer:<ник>). */
@@ -142,7 +142,7 @@ public final class AccountService {
     public AuthResult offlineLogin(String nickname, boolean rememberMe) {
         String name = nickname == null ? "" : nickname.trim();
         if (!AppConfig.isValidNickname(name)) {
-            return AuthResult.failure("Никнейм для оффлайн-режима: " + AppConfig.NICKNAME_RULE + ".");
+            return AuthResult.failure(Text.ACCOUNT_OFFLINE_NICKNAME.tr(Text.NICKNAME_RULE.tr()));
         }
         Account account = new Account(name, offlineStyleUuid(name), "0", "offline", "", "", name, true);
 
@@ -157,7 +157,7 @@ public final class AccountService {
     /** Проверяет сохранённую сессию. Оффлайн-сессия валидна локально. */
     public SessionCheck validateSession(Session session) {
         if (session == null || session.getAccount() == null) {
-            return SessionCheck.invalid("Сессия не найдена.");
+            return SessionCheck.invalid(Text.SESSION_NOT_FOUND.tr());
         }
         Account saved = session.getAccount();
         if (saved.offline()) {
@@ -165,10 +165,10 @@ public final class AccountService {
         }
         String base = AppConfig.workerApiUrl();
         if (AppConfig.isWorkerPlaceholder(base)) {
-            return SessionCheck.networkFailure("Сервер авторизации не настроен. Войдите заново.");
+            return SessionCheck.networkFailure(Text.SESSION_AUTH_NOT_CONFIGURED.tr());
         }
         if (saved.accessToken().isBlank()) {
-            return SessionCheck.invalid("Сессия устарела. Войдите снова.");
+            return SessionCheck.invalid(Text.SESSION_OUTDATED.tr());
         }
         try {
             NetworkClient.JsonResponse response = network.getJson(base + "/api/me", saved.accessToken(), 15);
@@ -177,7 +177,7 @@ public final class AccountService {
                         ? response.body().getAsJsonObject("user") : null;
                 String username = user == null ? "" : string(user, "username");
                 if (username.isBlank()) {
-                    return SessionCheck.invalid("Сервер вернул неполные данные аккаунта.");
+                    return SessionCheck.invalid(Text.ACCOUNT_INCOMPLETE.tr());
                 }
                 Account updated = saved.withProfile(
                         username,
@@ -190,17 +190,17 @@ public final class AccountService {
                 return SessionCheck.ok(updated);
             }
             if (response.statusCode() == 401 || response.statusCode() == 403) {
-                return SessionCheck.invalid(response.message("Сессия истекла. Войдите снова."));
+                return SessionCheck.invalid(response.message(Text.SESSION_API_EXPIRED.tr()));
             }
             if (response.statusCode() >= 500) {
-                return SessionCheck.networkFailure("Сервер авторизации временно недоступен. Попробуйте позже.");
+                return SessionCheck.networkFailure(Text.ACCOUNT_SERVER_TEMP.tr());
             }
-            return SessionCheck.invalid(response.message("Не удалось подтвердить сессию. Войдите снова."));
+            return SessionCheck.invalid(response.message(Text.SESSION_CONFIRM_FAILED.tr()));
         } catch (IllegalArgumentException e) {
-            return SessionCheck.invalid("Некорректный адрес сервера авторизации.");
+            return SessionCheck.invalid(Text.ACCOUNT_BAD_URL.tr());
         } catch (IOException e) {
             AppLog.warn("Не удалось проверить сессию: " + e.getMessage());
-            return SessionCheck.networkFailure("Сервер авторизации недоступен. Проверьте интернет и войдите снова.");
+            return SessionCheck.networkFailure(Text.SESSION_SERVER_UNAVAILABLE.tr());
         }
     }
 
@@ -260,7 +260,7 @@ public final class AccountService {
      */
     public void applyLocalSkin(Path sourcePng) throws IOException {
         if (sourcePng == null) {
-            throw new IllegalArgumentException("файл не выбран");
+            throw new IllegalArgumentException(Text.SKIN_ERR_NO_FILE.tr());
         }
         byte[] bytes = Files.readAllBytes(sourcePng);
         SkinImages.applySkin(bytes, paths.cachedSkinFile(), paths.cachedHeadFile());

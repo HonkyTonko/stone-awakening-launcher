@@ -2,6 +2,7 @@ package com.stoneawakening.launcher.ui;
 
 import com.stoneawakening.launcher.AppConfig;
 import com.stoneawakening.launcher.LauncherContext;
+import com.stoneawakening.launcher.i18n.Text;
 import com.stoneawakening.launcher.model.ModInfo;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -83,9 +84,9 @@ public final class ModsView extends Pane {
         }
         grassImage = grass;
 
-        var title = Ui.fittedUniform("Моды", Theme.Weight.EXTRABOLD, 68, 168, 138, 430, 58,
+        var title = Ui.fittedUniform(Text.MODS_TITLE.tr(), Theme.Weight.EXTRABOLD, 68, 168, 138, 430, 58,
                 Theme.DARK_GREEN);
-        var subtitle = Ui.label("Серверные обновляются сами, личные — перетащите .jar сюда.",
+        var subtitle = Ui.label(Text.MODS_SUBTITLE.tr(),
                 Theme.Weight.REGULAR, 15, Theme.MUTED);
         subtitle.relocate(170, 208);
 
@@ -117,7 +118,7 @@ public final class ModsView extends Pane {
         searchIcon.relocate(16, 13.5);
 
         searchField = new TextField();
-        searchField.setPromptText("Поиск по модам...");
+        searchField.setPromptText(Text.MODS_SEARCH_PROMPT.tr());
         searchField.getStyleClass().add("mod-search-field");
         searchField.setFont(Theme.font(Theme.Weight.MEDIUM, 15.5));
         searchField.setPrefSize(searchW - 56, 30);
@@ -146,10 +147,10 @@ public final class ModsView extends Pane {
         refreshButton.setOnMouseClicked(e -> {
             refresh();
             Motion.animateRotate(refreshIcon, refreshIcon.getRotate() + 360, 420, Motion.EASE_OUT);
-            root.showToast("Список модов обновлён");
+            root.showToast(Text.MODS_REFRESH_TOAST.tr());
         });
         Motion.pressable(refreshButton, 1.06, 0.92);
-        Tooltip.install(refreshButton, new Tooltip("Пересканировать папку mods"));
+        Tooltip.install(refreshButton, new Tooltip(Text.MODS_REFRESH_TOOLTIP.tr()));
         Motion.pressable(serverTab, 1.015, 0.965);
         Motion.pressable(personalTab, 1.015, 0.965);
 
@@ -194,7 +195,7 @@ public final class ModsView extends Pane {
             grassView.setOpacity(0.9);
             emptyContent.getChildren().add(grassView);
         }
-        emptyTitle = Ui.label("Пока нет модов", Theme.Weight.EXTRABOLD, 24, Theme.DARK_GREEN);
+        emptyTitle = Ui.label(Text.MODS_EMPTY_TITLE.tr(), Theme.Weight.EXTRABOLD, 24, Theme.DARK_GREEN);
         emptyText = Ui.wrappingLabel("", Theme.Weight.REGULAR, 14.5, Theme.MUTED);
         emptyText.setMaxWidth(380);
         emptyText.setTextAlignment(TextAlignment.CENTER);
@@ -216,7 +217,7 @@ public final class ModsView extends Pane {
                 Color.web("#EFF7E5", 0.94), Theme.PLAY_GREEN, 2.8);
         dropFill.getStrokeDashArray().setAll(12.0, 9.0);
         dropFill.setStrokeLineCap(StrokeLineCap.ROUND);
-        Label dropLabel = Ui.label("Отпустите .jar, чтобы добавить личный мод", Theme.Weight.BOLD, 20, Theme.DARK_GREEN);
+        Label dropLabel = Ui.label(Text.MODS_DROP_LABEL.tr(), Theme.Weight.BOLD, 20, Theme.DARK_GREEN);
         dropLabel.setAlignment(Pos.CENTER);
         dropOverlay.getChildren().addAll(dropFill, dropLabel);
 
@@ -257,8 +258,8 @@ public final class ModsView extends Pane {
     private void rebuildList() {
         long serverCount = allMods.stream().filter(ModInfo::serverManaged).count();
         long personalCount = allMods.size() - serverCount;
-        serverTab.update(filter == Filter.SERVER, "Серверные  ·  " + serverCount);
-        personalTab.update(filter == Filter.PERSONAL, "Личные  ·  " + personalCount);
+        serverTab.update(filter == Filter.SERVER, Text.MODS_TAB_SERVER.tr(serverCount));
+        personalTab.update(filter == Filter.PERSONAL, Text.MODS_TAB_PERSONAL.tr(personalCount));
 
         String query = searchField.getText() == null ? "" : searchField.getText().trim().toLowerCase(Locale.ROOT);
         List<ModInfo> visible = new ArrayList<>();
@@ -283,20 +284,17 @@ public final class ModsView extends Pane {
         scrollPane.setVisible(!empty);
         if (empty) {
             if (allMods.isEmpty()) {
-                emptyTitle.setText("Пока нет модов");
-                emptyText.setText("Серверные моды появятся здесь после первой синхронизации, "
-                        + "а личные можно перетащить сюда или положить в папку mods.");
+                emptyTitle.setText(Text.MODS_EMPTY_TITLE.tr());
+                emptyText.setText(Text.MODS_EMPTY_ALL.tr());
             } else if (!query.isEmpty()) {
-                emptyTitle.setText("Ничего не найдено");
-                emptyText.setText("Попробуйте изменить запрос или переключить вкладку.");
+                emptyTitle.setText(Text.MODS_EMPTY_NOT_FOUND_TITLE.tr());
+                emptyText.setText(Text.MODS_EMPTY_NOT_FOUND.tr());
             } else if (filter == Filter.SERVER) {
-                emptyTitle.setText("Серверных модов пока нет");
-                emptyText.setText("Они появятся после синхронизации сборки с manifest.json. "
-                        + "Личные моды ищутся на соседней вкладке.");
+                emptyTitle.setText(Text.MODS_EMPTY_SERVER_TITLE.tr());
+                emptyText.setText(Text.MODS_EMPTY_SERVER.tr());
             } else {
-                emptyTitle.setText("Личных модов пока нет");
-                emptyText.setText("Перетащите .jar-файл на эту вкладку или положите его в папку mods — "
-                        + "он появится здесь, и его можно будет включать и выключать.");
+                emptyTitle.setText(Text.MODS_EMPTY_PERSONAL_TITLE.tr());
+                emptyText.setText(Text.MODS_EMPTY_PERSONAL.tr());
             }
         }
     }
@@ -342,16 +340,16 @@ public final class ModsView extends Pane {
         name.setFont(Theme.font(Theme.Weight.BOLD, 19.5));
         name.setTextFill(Color.web("#0B4A17"));
         name.setMaxWidth(232);
-        Label badge = new Label(mod.serverManaged() ? "Серверный" : "Личный");
+        Label badge = new Label(mod.serverManaged() ? Text.MOD_BADGE_SERVER.tr() : Text.MOD_BADGE_PERSONAL.tr());
         badge.getStyleClass().add(mod.serverManaged() ? "mod-badge-server" : "mod-badge-personal");
         badge.setMinWidth(Region.USE_PREF_SIZE);
         nameRow.getChildren().addAll(name, badge);
 
         StringBuilder metaText = new StringBuilder(mod.metaLine());
         if (!mod.enabled()) {
-            metaText.append("  ·  отключён");
+            metaText.append(Text.MOD_META_DISABLED.tr());
         } else if (!mod.serverManaged()) {
-            metaText.append("  ·  файл игрока");
+            metaText.append(Text.MOD_META_PERSONAL.tr());
         }
         Label meta = new Label(metaText.toString());
         meta.setFont(Theme.font(Theme.Weight.MEDIUM, 13));
@@ -362,8 +360,8 @@ public final class ModsView extends Pane {
         String description = mod.description();
         if (description == null || description.isBlank()) {
             description = mod.serverManaged()
-                    ? "Серверный мод сборки. При обновлении сохраняется выбранное состояние включения."
-                    : "Личный мод игрока. Лаунчер не изменяет и не удаляет этот файл.";
+                    ? Text.MOD_DESC_SERVER_DEFAULT.tr()
+                    : Text.MOD_DESC_PERSONAL_DEFAULT.tr();
         }
         Label desc = new Label(description);
         desc.setFont(Theme.font(Theme.Weight.REGULAR, 13));
@@ -377,7 +375,7 @@ public final class ModsView extends Pane {
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         ToggleSwitch toggle = new ToggleSwitch(mod.enabled());
-        toggle.setTooltip(new Tooltip(mod.enabled() ? "Отключить мод" : "Включить мод"));
+        toggle.setTooltip(new Tooltip(mod.enabled() ? Text.MOD_TOOLTIP_DISABLE.tr() : Text.MOD_TOOLTIP_ENABLE.tr()));
         toggle.setLocked(locked);
         toggle.setOnToggle(on -> root.handleToggleMod(mod));
 

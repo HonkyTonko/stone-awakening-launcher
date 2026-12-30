@@ -1,5 +1,7 @@
 package com.stoneawakening.launcher.util;
 
+import com.stoneawakening.launcher.i18n.Text;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -50,7 +52,7 @@ public final class Hashes {
         try {
             return MessageDigest.getInstance("SHA-1");
         } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-1 недоступен в этой JVM", e);
+            throw new IllegalStateException(Text.HASHES_ERR_NO_SHA1.tr(), e);
         }
     }
 
@@ -82,26 +84,26 @@ public final class Hashes {
      */
     public static String normalizeRelativePath(String raw) {
         if (raw == null) {
-            throw new IllegalArgumentException("Пустой путь файла");
+            throw new IllegalArgumentException(Text.HASHES_ERR_EMPTY_PATH.tr());
         }
         String path = raw.trim().replace('\\', '/');
         if (path.isEmpty()) {
-            throw new IllegalArgumentException("Пустой путь файла");
+            throw new IllegalArgumentException(Text.HASHES_ERR_EMPTY_PATH.tr());
         }
         if (path.indexOf('\0') >= 0) {
-            throw new IllegalArgumentException("Недопустимый символ в пути: " + raw);
+            throw new IllegalArgumentException(Text.HASHES_ERR_BAD_CHAR.tr(raw));
         }
         if (path.startsWith("/") || path.matches("^[A-Za-z]:.*")) {
-            throw new IllegalArgumentException("Абсолютный путь запрещён: " + raw);
+            throw new IllegalArgumentException(Text.HASHES_ERR_ABSOLUTE.tr(raw));
         }
         String[] parts = path.split("/");
         StringBuilder normalized = new StringBuilder();
         for (String part : parts) {
             if (part.isEmpty() || part.equals(".") || part.equals("..")) {
-                throw new IllegalArgumentException("Подозрительный сегмент пути: " + raw);
+                throw new IllegalArgumentException(Text.HASHES_ERR_SEGMENT.tr(raw));
             }
             if (!part.matches("[A-Za-z0-9._\\- \\p{L}()\\[\\]+@]+")) {
-                throw new IllegalArgumentException("Недопустимые символы в пути: " + raw);
+                throw new IllegalArgumentException(Text.HASHES_ERR_BAD_CHARS.tr(raw));
             }
             if (!normalized.isEmpty()) {
                 normalized.append('/');
@@ -110,7 +112,7 @@ public final class Hashes {
         }
         String result = normalized.toString();
         if (result.toLowerCase(Locale.ROOT).endsWith(".disabled")) {
-            throw new IllegalArgumentException("Манифест должен содержать базовое имя файла без .disabled: " + raw);
+            throw new IllegalArgumentException(Text.HASHES_ERR_DISABLED.tr(raw));
         }
         return result;
     }
@@ -123,7 +125,7 @@ public final class Hashes {
         try {
             return MessageDigest.getInstance("SHA-256");
         } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 недоступен в этой JVM", e);
+            throw new IllegalStateException(Text.HASHES_ERR_NO_SHA256.tr(), e);
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.stoneawakening.launcher.service;
 
 import com.stoneawakening.launcher.LauncherPaths;
+import com.stoneawakening.launcher.i18n.Text;
 import com.stoneawakening.launcher.model.Manifest;
 import com.stoneawakening.launcher.model.ManifestFile;
 import com.stoneawakening.launcher.model.ServerFilesCache;
@@ -136,7 +137,7 @@ public final class FileSyncService {
             } catch (IOException e) {
                 // Не смогли удалить — оставляем в кэше, попробуем в следующий раз.
                 pendingRemovals.add(rel);
-                result.addError("Не удалось удалить устаревший файл " + rel + ": " + e.getMessage());
+                result.addError(Text.SYNC_ERR_DELETE.tr(rel, e.getMessage()));
                 AppLog.warn("Не удалось удалить " + rel + ": " + e.getMessage());
             }
             done++;
@@ -169,7 +170,7 @@ public final class FileSyncService {
                     } catch (Exception e) {
                         // Оставляем путь в белом списке, чтобы повторить попытку при следующем запуске.
                         newManaged.add(rel);
-                        result.addError("Не удалось обновить " + rel + ": " + e.getMessage());
+                        result.addError(Text.SYNC_ERR_UPDATE.tr(rel, e.getMessage()));
                         AppLog.warn("Не удалось обновить " + rel + ": " + e.getMessage());
                     }
                 }
@@ -180,11 +181,9 @@ public final class FileSyncService {
                 if (baseExists || disabledExists) {
                     result.incSkipped(rel);
                     if (baseExists && !disabledExists && Hashes.contentMatches(base, mf.getSha256())) {
-                        result.addWarning("Файл " + rel + " уже существует и совпадает с манифестом; "
-                                + "он не добавлен в кэш лаунчера, так как создан не лаунчером.");
+                        result.addWarning(Text.SYNC_WARN_EXISTS_SAME.tr(rel));
                     } else {
-                        result.addWarning("Файл " + rel + " уже существует и не управляется лаунчером — "
-                                + "сохранён без изменений (собственность игрока).");
+                        result.addWarning(Text.SYNC_WARN_EXISTS_PLAYER.tr(rel));
                     }
                 } else {
                     try {
@@ -194,7 +193,7 @@ public final class FileSyncService {
                         newManaged.add(rel);
                         AppLog.info("Скачан новый серверный файл: " + rel);
                     } catch (Exception e) {
-                        result.addError("Не удалось скачать " + rel + ": " + e.getMessage());
+                        result.addError(Text.SYNC_ERR_DOWNLOAD.tr(rel, e.getMessage()));
                         AppLog.warn("Не удалось скачать " + rel + ": " + e.getMessage());
                     }
                 }
@@ -234,7 +233,7 @@ public final class FileSyncService {
         }
         for (ManifestFile mf : manifest.getFiles()) {
             if (mf == null) {
-                result.addError("Пустая запись в manifest.files");
+                result.addError(Text.SYNC_ERR_EMPTY_ENTRY.tr());
                 continue;
             }
             try {
@@ -243,14 +242,14 @@ public final class FileSyncService {
                 declaredPaths.add(rel);
                 validateUrl(mf.getUrl());
                 if (!Hashes.isValidSha256(mf.getSha256())) {
-                    throw new IllegalArgumentException("sha256 должен состоять из 64 hex-символов");
+                    throw new IllegalArgumentException(Text.SYNC_ERR_SHA256_FORMAT.tr());
                 }
                 if (files.containsKey(rel)) {
-                    throw new IllegalArgumentException("дублирующийся путь в манифесте");
+                    throw new IllegalArgumentException(Text.SYNC_ERR_DUPLICATE_PATH.tr());
                 }
                 files.put(rel, mf);
             } catch (IllegalArgumentException e) {
-                String message = "Некорректная запись манифеста (" + mf.getPath() + "): " + e.getMessage();
+                String message = Text.SYNC_ERR_MANIFEST_ENTRY.tr(mf.getPath(), e.getMessage());
                 result.addError(message);
                 AppLog.warn(message);
             }
@@ -260,16 +259,16 @@ public final class FileSyncService {
 
     private static void validateUrl(String url) {
         if (url == null || url.isBlank()) {
-            throw new IllegalArgumentException("не указан URL");
+            throw new IllegalArgumentException(Text.SYNC_ERR_NO_URL.tr());
         }
         URI uri;
         try {
             uri = URI.create(url.trim());
         } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("некорректный URL");
+            throw new IllegalArgumentException(Text.SYNC_ERR_BAD_URL.tr());
         }
         if (!NetworkClient.isSecureOrLoopbackUrl(url)) {
-            throw new IllegalArgumentException("URL должен начинаться с https:// (http разрешён только для localhost)");
+            throw new IllegalArgumentException(Text.SYNC_ERR_HTTPS_ONLY.tr());
         }
     }
 
@@ -284,7 +283,7 @@ public final class FileSyncService {
                 validateAllowedRoot(rel);
                 normalized.add(rel);
             } catch (IllegalArgumentException e) {
-                result.addWarning("Пропущен недопустимый путь в server_files_cache.json: " + entry.getPath());
+                result.addWarning(Text.SYNC_WARN_BAD_CACHE_PATH.tr(entry.getPath()));
             }
         }
         return normalized;
@@ -294,7 +293,7 @@ public final class FileSyncService {
         int slash = rel.indexOf('/');
         String root = (slash < 0 ? rel : rel.substring(0, slash)).toLowerCase(Locale.ROOT);
         if (!ALLOWED_ROOTS.contains(root)) {
-            throw new IllegalArgumentException("папка «" + root + "» не входит в белый список");
+            throw new IllegalArgumentException(Text.SYNC_ERR_ROOT.tr(root));
         }
     }
 
@@ -318,13 +317,11 @@ public final class FileSyncService {
                 Files.deleteIfExists(temp);
                 network.downloadToFile(mf.getUrl(), temp, MAX_DOWNLOAD_BYTES, 60);
                 if (mf.getSize() > 0 && Files.size(temp) != mf.getSize()) {
-                    throw new IOException("Размер не совпадает (ожидалось " + mf.getSize()
-                            + " байт, получено " + Files.size(temp) + ")");
+                    throw new IOException(Text.SYNC_ERR_SIZE.tr(mf.getSize(), Files.size(temp)));
                 }
                 String actual = Hashes.sha256Hex(temp);
                 if (!actual.equalsIgnoreCase(expected)) {
-                    throw new IOException("SHA-256 не совпадает (ожидалось " + expected
-                            + ", получено " + actual + ")");
+                    throw new IOException(Text.SYNC_ERR_SHA.tr(expected, actual));
                 }
                 Files.createDirectories(objectsDir);
                 try {
@@ -341,12 +338,12 @@ public final class FileSyncService {
                         Thread.sleep(250L * attempt);
                     } catch (InterruptedException interrupted) {
                         Thread.currentThread().interrupt();
-                        throw new IOException("Загрузка прервана", interrupted);
+                        throw new IOException(Text.SYNC_ERR_ABORTED.tr(), interrupted);
                     }
                 }
             }
         }
-        throw last == null ? new IOException("Не удалось скачать " + mf.getPath()) : last;
+        throw last == null ? new IOException(Text.SYNC_ERR_DOWNLOAD_FAILED.tr(mf.getPath())) : last;
     }
 
     private static void replaceAtomically(Path temp, Path target) throws IOException {
@@ -363,7 +360,7 @@ public final class FileSyncService {
     private static Path resolveInside(Path gameDir, String rel) {
         Path resolved = gameDir.resolve(rel).normalize();
         if (!resolved.startsWith(gameDir)) {
-            throw new IllegalArgumentException("Путь выходит за пределы папки игры: " + rel);
+            throw new IllegalArgumentException(Text.SYNC_ERR_OUTSIDE.tr(rel));
         }
         return resolved;
     }

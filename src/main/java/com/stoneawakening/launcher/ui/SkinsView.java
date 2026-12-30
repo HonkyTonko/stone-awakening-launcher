@@ -2,6 +2,7 @@ package com.stoneawakening.launcher.ui;
 
 import com.stoneawakening.launcher.AppConfig;
 import com.stoneawakening.launcher.LauncherContext;
+import com.stoneawakening.launcher.i18n.Text;
 import com.stoneawakening.launcher.model.Account;
 import com.stoneawakening.launcher.service.SkinImages;
 import javafx.geometry.Insets;
@@ -69,9 +70,9 @@ public final class SkinsView extends Pane {
         setMaxSize(AppConfig.DESIGN_WIDTH, AppConfig.DESIGN_HEIGHT);
         setPickOnBounds(false);
 
-        var title = Ui.fittedUniform("Скины", Theme.Weight.EXTRABOLD, 68, 168, 138, 430, 58,
+        var title = Ui.fittedUniform(Text.SKINS_TITLE.tr(), Theme.Weight.EXTRABOLD, 68, 168, 138, 430, 58,
                 Theme.DARK_GREEN);
-        var subtitle = Ui.label("Локальный скин из PNG — просто перетащите файл",
+        var subtitle = Ui.label(Text.SKINS_SUBTITLE.tr(),
                 Theme.Weight.REGULAR, 18, Theme.MUTED);
         subtitle.relocate(170, 208);
 
@@ -114,7 +115,7 @@ public final class SkinsView extends Pane {
         previewBox.setMouseTransparent(true);
         previewTile.getChildren().addAll(tileBg, previewBox);
 
-        previewCaption = new Label("Стандартный скин Alex");
+        previewCaption = new Label(Text.SKINS_CAPTION_DEFAULT.tr());
         previewCaption.setFont(Theme.font(Theme.Weight.BOLD, 17));
         previewCaption.setTextFill(Theme.DARK_GREEN);
         previewCaption.setAlignment(Pos.CENTER);
@@ -129,11 +130,11 @@ public final class SkinsView extends Pane {
         badgeBg.setEffect(new DropShadow(8, 0, 3, Color.rgb(60, 100, 30, 0.18)));
         uploadBadge.getChildren().addAll(badgeBg, Icons.upload(30, 30, Theme.DARK_GREEN));
 
-        Label mainText = Ui.label("Перетащите PNG скина сюда", Theme.Weight.BOLD, 24, Theme.DARK_GREEN);
+        Label mainText = Ui.label(Text.SKINS_DROP_MAIN.tr(), Theme.Weight.BOLD, 24, Theme.DARK_GREEN);
         mainText.setAlignment(Pos.CENTER);
-        Label subText = Ui.label("или нажмите, чтобы выбрать файл", Theme.Weight.MEDIUM, 15, Theme.MUTED);
+        Label subText = Ui.label(Text.SKINS_DROP_SUB.tr(), Theme.Weight.MEDIUM, 15, Theme.MUTED);
         subText.setAlignment(Pos.CENTER);
-        Label noteText = Ui.label("Подойдёт PNG 64×64 или 64×32", Theme.Weight.REGULAR, 12.5, Theme.MUTED);
+        Label noteText = Ui.label(Text.SKINS_DROP_NOTE.tr(), Theme.Weight.REGULAR, 12.5, Theme.MUTED);
         noteText.setAlignment(Pos.CENTER);
 
         VBox content = new VBox();
@@ -223,9 +224,9 @@ public final class SkinsView extends Pane {
     /** Открывает выбор PNG-файла скина и применяет его локально. */
     private void chooseLocalSkin() {
         FileChooser chooser = new FileChooser();
-        chooser.setTitle("Выберите скин Minecraft (PNG 64×64 или 64×32)");
+        chooser.setTitle(Text.SKINS_CHOOSER_TITLE.tr());
         chooser.getExtensionFilters().add(
-                new FileChooser.ExtensionFilter("Скин Minecraft (*.png)", "*.png"));
+                new FileChooser.ExtensionFilter(Text.SKINS_CHOOSER_FILTER.tr(), "*.png"));
         File home = new File(System.getProperty("user.home", "."));
         if (home.isDirectory()) {
             chooser.setInitialDirectory(home);
@@ -245,9 +246,9 @@ public final class SkinsView extends Pane {
         try {
             ctx.accountService.applyLocalSkin(file);
             root.onSkinCacheUpdated();
-            root.showToast("Скин применён: " + file.getFileName());
+            root.showToast(Text.SKINS_APPLIED.tr(file.getFileName()));
         } catch (IllegalArgumentException | IOException e) {
-            root.showToast("Не удалось применить скин: " + e.getMessage());
+            root.showToast(Text.SKINS_APPLY_FAILED.tr(e.getMessage()));
         }
     }
 
@@ -287,7 +288,7 @@ public final class SkinsView extends Pane {
         if (hasSkin) {
             ctx.accountService.ensureHeadFromSkin();
         }
-        previewCaption.setText(hasSkin ? "Скин из skin.png" : "Стандартный скин Alex");
+        previewCaption.setText(hasSkin ? Text.SKINS_CAPTION_LOCAL.tr() : Text.SKINS_CAPTION_DEFAULT.tr());
 
         previewBox.getChildren().clear();
         BufferedImage previewSource = hasSkin ? skin : SkinImages.defaultSkin();

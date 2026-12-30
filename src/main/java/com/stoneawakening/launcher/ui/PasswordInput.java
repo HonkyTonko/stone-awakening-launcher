@@ -1,5 +1,6 @@
 package com.stoneawakening.launcher.ui;
 
+import com.stoneawakening.launcher.i18n.Text;
 import javafx.application.Platform;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
@@ -81,7 +82,7 @@ public final class PasswordInput extends Pane {
         visibleField.setMaxSize(fieldW, fieldH);
         visibleField.relocate(fieldX, 0);
 
-        promptLabel = Ui.label("Введите пароль", Theme.Weight.MEDIUM, 18, Color.web("#AAA498"));
+        promptLabel = Ui.label(Text.PASSWORD_PROMPT.tr(), Theme.Weight.MEDIUM, 18, Color.web("#AAA498"));
         promptLabel.relocate(fieldX + 1, 12.5);
 
         // Кнопка-«глазик» в конце строки.

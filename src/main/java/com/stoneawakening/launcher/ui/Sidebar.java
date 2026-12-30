@@ -1,5 +1,6 @@
 package com.stoneawakening.launcher.ui;
 
+import com.stoneawakening.launcher.i18n.Text;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
@@ -70,15 +71,15 @@ public final class Sidebar extends Pane {
         }
 
         // Размеры и позиции иконок сверены с макетом по «чернильным» границам.
-        home = new NavButton(Icons.home(45, 46.4, Theme.DARK_GREEN), -0.8, -0.1, "Главная", onHome, 174.5,
+        home = new NavButton(Icons.home(45, 46.4, Theme.DARK_GREEN), -0.8, -0.1, Text.NAV_HOME.tr(), onHome, 174.5,
                 NAV_X, NAV_TILE_W, NAV_TILE_H);
-        mods = new NavButton(Icons.layers(47.3, 46.8, Theme.DARK_GREEN), 0.6, -0.3, "Моды", onMods, 259.0,
+        mods = new NavButton(Icons.layers(47.3, 46.8, Theme.DARK_GREEN), 0.6, -0.3, Text.NAV_MODS.tr(), onMods, 259.0,
                 NAV_X, NAV_TILE_W, NAV_TILE_H);
-        skins = new NavButton(Icons.shirt(42.9, 46.5, Theme.DARK_GREEN), -0.5, 0.1, "Скины", onSkins, 343.0,
+        skins = new NavButton(Icons.shirt(42.9, 46.5, Theme.DARK_GREEN), -0.5, 0.1, Text.NAV_SKINS.tr(), onSkins, 343.0,
                 NAV_X, NAV_TILE_W, NAV_TILE_H);
-        folder = new NavButton(Icons.folder(45.8, 42.2, Theme.DARK_GREEN), 0.0, 0.5, "Открыть папку игры", onFolder, 423.5,
+        folder = new NavButton(Icons.folder(45.8, 42.2, Theme.DARK_GREEN), 0.0, 0.5, Text.NAV_FOLDER.tr(), onFolder, 423.5,
                 NAV_X, NAV_TILE_W, NAV_TILE_H);
-        settings = new NavButton(Icons.gear(44.3, 43.4, Theme.DARK_GREEN), 0.4, 0.6, "Настройки", onSettings, SETTINGS_Y,
+        settings = new NavButton(Icons.gear(44.3, 43.4, Theme.DARK_GREEN), 0.4, 0.6, Text.NAV_SETTINGS.tr(), onSettings, SETTINGS_Y,
                 NAV_X, NAV_TILE_W, NAV_TILE_H);
         home.setId("sidebar-home");
         mods.setId("sidebar-mods");
@@ -88,10 +89,10 @@ public final class Sidebar extends Pane {
 
         // Сообщество Stone Awakening: Discord и Telegram над кнопкой настроек.
         telegram = new NavButton(Icons.telegram(34, 34, Theme.DARK_GREEN), 0.0, 0.0,
-                "Сообщество в Telegram", onTelegram, TELEGRAM_Y, SOCIAL_X, SOCIAL_TILE, SOCIAL_TILE);
+                Text.NAV_TELEGRAM.tr(), onTelegram, TELEGRAM_Y, SOCIAL_X, SOCIAL_TILE, SOCIAL_TILE);
         telegram.setId("sidebar-telegram");
         discord = new NavButton(Icons.discord(38, 38, Theme.DARK_GREEN), 0.0, 0.5,
-                "Сообщество в Discord", onDiscord, DISCORD_Y, SOCIAL_X, SOCIAL_TILE, SOCIAL_TILE);
+                Text.NAV_DISCORD.tr(), onDiscord, DISCORD_Y, SOCIAL_X, SOCIAL_TILE, SOCIAL_TILE);
         discord.setId("sidebar-discord");
 
         getChildren().addAll(divider, home, mods, skins, folder, telegram, discord, settings);

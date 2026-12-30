@@ -1,5 +1,6 @@
 package com.stoneawakening.launcher.service;
 
+import com.stoneawakening.launcher.i18n.Text;
 import com.stoneawakening.launcher.model.Manifest;
 import com.stoneawakening.launcher.util.AppLog;
 import com.stoneawakening.launcher.util.Hashes;
@@ -88,27 +89,26 @@ public final class LauncherUpdater {
      */
     public UpdateOutcome downloadAndApply(Manifest manifest, ProgressListener listener) throws IOException {
         if (manifest == null) {
-            throw new IOException("Манифест не загружен");
+            throw new IOException(Text.UPDATE_ERR_NO_MANIFEST.tr());
         }
         String url = manifest.getLauncherDownloadUrl();
         if (url == null || url.isBlank()) {
-            throw new IOException("В manifest.json не указан launcherDownloadUrl");
+            throw new IOException(Text.UPDATE_ERR_NO_URL.tr());
         }
         if (!NetworkClient.isSecureOrLoopbackUrl(url)) {
-            throw new IOException("launcherDownloadUrl должен начинаться с https://");
+            throw new IOException(Text.UPDATE_ERR_URL_HTTPS.tr());
         }
         String expectedSha = manifest.getLauncherSha256() == null ? "" : manifest.getLauncherSha256().trim();
         if (!Hashes.isValidSha256(expectedSha)) {
-            throw new IOException("В manifest.json не указан корректный launcherSha256 (64 hex-символа) — "
-                    + "обновление не может быть проверено");
+            throw new IOException(Text.UPDATE_ERR_BAD_SHA.tr());
         }
         expectedSha = expectedSha.toLowerCase(Locale.ROOT);
-        notify(listener, "Подготовка к загрузке обновления...", 0.1);
+        notify(listener, Text.UPDATE_STAGE_PREPARE.tr(), 0.1);
         Path workDir = Files.createTempDirectory("StoneAwakeningUpdate-");
         String version = sanitizeVersion(manifest.getLauncherVersion());
         Path downloaded = workDir.resolve("StoneAwakening-" + version + ".exe");
         final ProgressListener progressListener = listener;
-        final String totalStage = "Скачивание обновления...";
+        final String totalStage = Text.UPDATE_STAGE_DOWNLOAD.tr();
         try {
             network.downloadToFile(url, downloaded, MAX_LAUNCHER_BYTES, 180, (read, total) -> {
                 if (total > 0) {
@@ -120,13 +120,11 @@ public final class LauncherUpdater {
             });
             verifyWindowsExecutable(downloaded);
             if (manifest.getLauncherSize() > 0 && Files.size(downloaded) != manifest.getLauncherSize()) {
-                throw new IOException("Размер установщика не совпадает с manifest.json (ожидалось "
-                        + manifest.getLauncherSize() + " байт, получено " + Files.size(downloaded) + ")");
+                throw new IOException(Text.UPDATE_ERR_SIZE.tr(manifest.getLauncherSize(), Files.size(downloaded)));
             }
             String actualSha = Hashes.sha256Hex(downloaded);
             if (!actualSha.equalsIgnoreCase(expectedSha)) {
-                throw new IOException("SHA-256 установщика не совпадает с manifest.json (ожидалось "
-                        + expectedSha + ", получено " + actualSha + ")");
+                throw new IOException(Text.UPDATE_ERR_SHA.tr(expectedSha, actualSha));
             }
         } catch (IOException | RuntimeException e) {
             try {
@@ -139,17 +137,14 @@ public final class LauncherUpdater {
             }
             throw new IOException(e.getMessage(), e);
         }
-        notify(listener, "Загрузка обновления завершена", 0.8);
+        notify(listener, Text.UPDATE_STAGE_DOWNLOADED.tr(), 0.8);
         AppLog.info("Обновление лаунчера скачано и проверено: " + downloaded);
 
         Optional<Path> currentExe = currentLauncherExe();
         boolean windows = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
         if (currentExe.isEmpty() || !windows || !isInstalledCopy(currentExe.get())) {
-            notify(listener, "Файл обновления готов", 1.0);
-            return new UpdateOutcome(downloaded, false, false,
-                    "Новая версия скачана во временную папку. Автоматическая установка доступна только "
-                            + "для установленного StoneAwakening.exe — установите файл вручную или скачайте "
-                            + "установщик заново со страницы релизов.");
+            notify(listener, Text.UPDATE_STAGE_FILE_READY.tr(), 1.0);
+            return new UpdateOutcome(downloaded, false, false, Text.UPDATE_OUTCOME_MANUAL.tr());
         }
 
         Path targetExe = currentExe.get();
@@ -166,10 +161,9 @@ public final class LauncherUpdater {
         pb.redirectOutput(ProcessBuilder.Redirect.DISCARD);
         pb.redirectError(ProcessBuilder.Redirect.DISCARD);
         pb.start();
-        notify(listener, "Лаунчер будет перезапущен...", 1.0);
+        notify(listener, Text.UPDATE_STAGE_RESTART.tr(), 1.0);
         AppLog.info("Запущен скрипт обновления " + script + " для " + targetExe);
-        return new UpdateOutcome(downloaded, true, true,
-                "Обновление установлено. Лаунчер сейчас перезапустится.");
+        return new UpdateOutcome(downloaded, true, true, Text.UPDATE_OUTCOME_APPLIED.tr());
     }
 
     /**
@@ -221,18 +215,18 @@ public final class LauncherUpdater {
         }
         double readMb = read / (1024.0 * 1024.0);
         double totalMb = total / (1024.0 * 1024.0);
-        return String.format(Locale.ROOT, "%s %.1f / %.1f МБ", stage, readMb, totalMb);
+        return Text.UPDATE_STAGE_DOWNLOAD_PROGRESS.tr(stage, readMb, totalMb);
     }
 
     private static void verifyWindowsExecutable(Path file) throws IOException {
         if (!Files.isRegularFile(file) || Files.size(file) < 1024) {
-            throw new IOException("Скачанный файл обновления пуст или слишком мал");
+            throw new IOException(Text.UPDATE_ERR_EMPTY_FILE.tr());
         }
         try (InputStream in = Files.newInputStream(file)) {
             int b0 = in.read();
             int b1 = in.read();
             if (b0 != 'M' || b1 != 'Z') {
-                throw new IOException("Файл обновления не является исполняемым файлом Windows (.exe)");
+                throw new IOException(Text.UPDATE_ERR_NOT_EXE.tr());
             }
         }
     }

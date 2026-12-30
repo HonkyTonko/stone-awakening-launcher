@@ -1,5 +1,6 @@
 package com.stoneawakening.launcher.ui;
 
+import com.stoneawakening.launcher.i18n.Text;
 import javafx.geometry.Bounds;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
@@ -9,7 +10,6 @@ import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Font;
-import javafx.scene.text.Text;
 import javafx.scene.text.TextAlignment;
 import javafx.scene.text.TextBoundsType;
 import javafx.scene.transform.Scale;
@@ -24,15 +24,15 @@ public final class Ui {
      * Текст, вписанный в точный прямоугольник по визуальным (чернильным) границам.
      * Нужен для пиксельного совпадения заголовков с макетом.
      */
-    public static Text fitted(String text, Theme.Weight weight, double baseSize,
+    public static javafx.scene.text.Text fitted(String text, Theme.Weight weight, double baseSize,
                               double x, double y, double width, double height,
                               Color color) {
         return fitted(text, Theme.font(weight, baseSize), x, y, width, height, color);
     }
 
-    public static Text fitted(String text, Font baseFont, double x, double y, double width, double height,
+    public static javafx.scene.text.Text fitted(String text, Font baseFont, double x, double y, double width, double height,
                               Color color) {
-        Text node = new Text(text);
+        javafx.scene.text.Text node = new javafx.scene.text.Text(text);
         node.setFont(baseFont);
         node.setFill(color);
         node.setBoundsType(TextBoundsType.VISUAL);
@@ -54,10 +54,10 @@ public final class Ui {
      * Текст, вписанный в прямоугольник с сохранением пропорций букв (уменьшается до
      * попадания в maxWidth × maxHeight и прижимается к левому верхнему углу).
      */
-    public static Text fittedUniform(String text, Theme.Weight weight, double baseSize,
+    public static javafx.scene.text.Text fittedUniform(String text, Theme.Weight weight, double baseSize,
                                      double x, double y, double maxWidth, double maxHeight,
                                      Color color) {
-        Text node = new Text(text);
+        javafx.scene.text.Text node = new javafx.scene.text.Text(text);
         node.setFont(Theme.font(weight, baseSize));
         node.setFill(color);
         node.setBoundsType(TextBoundsType.VISUAL);
@@ -75,8 +75,8 @@ public final class Ui {
     }
 
     /** Текст без масштабирования, позиционируется по левому верхнему краю визуальных границ. */
-    public static Text inkText(String text, Theme.Weight weight, double size, Color color) {
-        Text node = new Text(text);
+    public static javafx.scene.text.Text inkText(String text, Theme.Weight weight, double size, Color color) {
+        javafx.scene.text.Text node = new javafx.scene.text.Text(text);
         node.setFont(Theme.font(weight, size));
         node.setFill(color);
         node.setBoundsType(TextBoundsType.VISUAL);
@@ -132,9 +132,10 @@ public final class Ui {
 
     public static String formatRam(int mb) {
         double gb = mb / 1024.0;
+        String unit = Text.UNIT_GB.tr();
         if (Math.abs(gb - Math.rint(gb)) < 0.001) {
-            return ((int) Math.rint(gb)) + " ГБ";
+            return ((int) Math.rint(gb)) + " " + unit;
         }
-        return String.format(java.util.Locale.ROOT, "%.1f ГБ", gb);
+        return String.format(java.util.Locale.ROOT, "%.1f ", gb) + unit;
     }
 }

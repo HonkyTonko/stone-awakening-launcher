@@ -1,5 +1,6 @@
 package com.stoneawakening.launcher.ui;
 
+import com.stoneawakening.launcher.i18n.Text;
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
@@ -18,7 +19,6 @@ import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Stop;
 import javafx.scene.shape.Rectangle;
-import javafx.scene.text.Text;
 import javafx.util.Duration;
 
 /**
@@ -49,7 +49,7 @@ public final class PlayButton extends Pane {
 
     private State state = State.IDLE;
     private IdleMode idleMode = IdleMode.PLAY;
-    private String idleText = "Играть";
+    private String idleText = Text.PLAY_BUTTON.tr();
     private double currentProgress = 0;
     private Timeline progressAnimation;
     private Runnable onPlay;
@@ -91,7 +91,7 @@ public final class PlayButton extends Pane {
         stopIcon.setArcWidth(7);
         stopIcon.setArcHeight(7);
         stopIcon.setFill(Color.WHITE);
-        Label stopLabel = new Label("Остановить игру");
+        Label stopLabel = new Label(Text.STOP_BUTTON.tr());
         stopLabel.setFont(Theme.font(Theme.Weight.BOLD, 40));
         stopLabel.setTextFill(Color.WHITE);
         runContent.getChildren().addAll(stopIcon, stopLabel);
@@ -111,7 +111,7 @@ public final class PlayButton extends Pane {
         progressFill.setFill(Color.rgb(255, 255, 255, 0.18));
         progressFill.setMouseTransparent(true);
 
-        stageLabel = new Label("Проверка обновлений...");
+        stageLabel = new Label(Text.PLAY_STAGE_UPDATES.tr());
         stageLabel.setFont(Theme.font(Theme.Weight.BOLD, 26));
         stageLabel.setTextFill(Color.WHITE);
         stageLabel.setPrefWidth(WIDTH);
@@ -181,10 +181,10 @@ public final class PlayButton extends Pane {
     private void rebuildIdleContent() {
         idleGroup.getChildren().clear();
         if (idleMode == IdleMode.INSTALL) {
-            idleText = "Установить";
+            idleText = Text.INSTALL_BUTTON.tr();
             addIdleContent(Icons.download(40, 40, Color.WHITE), 40, 46, 18);
         } else {
-            idleText = "Играть";
+            idleText = Text.PLAY_BUTTON.tr();
             addIdleContent(Icons.play(38.2, 44.6, Color.WHITE), 38.2, 51, 24);
         }
         setAccessibleText(idleText);
@@ -192,7 +192,7 @@ public final class PlayButton extends Pane {
 
     /** Размещает иконку и надпись по центру кнопки (иконка + промежуток + «чернильная» ширина текста). */
     private void addIdleContent(Pane icon, double iconW, double fontSize, double gap) {
-        Text label = Ui.inkText(idleText, Theme.Weight.BOLD, fontSize, Color.WHITE);
+        javafx.scene.text.Text label = Ui.inkText(idleText, Theme.Weight.BOLD, fontSize, Color.WHITE);
         Bounds tb = label.getLayoutBounds();
         double total = iconW + gap + tb.getWidth();
         double x0 = Math.round((WIDTH - total) / 2.0);
@@ -242,6 +242,22 @@ public final class PlayButton extends Pane {
         return state == State.RUNNING;
     }
 
+    public boolean isBusy() {
+        return state == State.BUSY || state == State.STOPPING;
+    }
+
+    public boolean isStopping() {
+        return state == State.STOPPING;
+    }
+
+    public String stageText() {
+        return stageLabel.getText();
+    }
+
+    public String detailText() {
+        return detailLabel.getText();
+    }
+
     public void setIdle() {
         state = State.IDLE;
         setCursor(Cursor.HAND);
@@ -274,8 +290,8 @@ public final class PlayButton extends Pane {
         setCursor(Cursor.DEFAULT);
         resetButtonSurface();
         showOnly(comprehensiveOverlay);
-        stageLabel.setText("Остановка игры...");
-        detailLabel.setText("Ожидаем завершения процесса Minecraft");
+        stageLabel.setText(Text.STOPPING_STAGE.tr());
+        detailLabel.setText(Text.STOPPING_DETAIL.tr());
         animateProgress(1.0);
     }
 

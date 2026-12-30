@@ -1,6 +1,7 @@
 package com.stoneawakening.launcher.model;
 
 import com.stoneawakening.launcher.AppConfig;
+import com.stoneawakening.launcher.i18n.L10n;
 
 /**
  * Настройки лаунчера (launcher_config.json в %APPDATA%\.stoneawakening).
@@ -12,6 +13,7 @@ public class LauncherSettings {
     private String serverAddress = AppConfig.DEFAULT_SERVER_ADDRESS;
     private boolean rememberMe = true;
     private String lastLogin = "";
+    private String language = L10n.DEFAULT_LANGUAGE;
     private int windowWidth = AppConfig.DEFAULT_WINDOW_WIDTH;
     private int windowHeight = AppConfig.DEFAULT_WINDOW_HEIGHT;
 
@@ -23,7 +25,12 @@ public class LauncherSettings {
     }
 
     public void setRamMb(int ramMb) {
-        this.ramMb = Math.max(AppConfig.MIN_RAM_MB, ramMb);
+        this.ramMb = ramMb <= AppConfig.RAM_AUTO ? AppConfig.RAM_AUTO : Math.max(AppConfig.MIN_RAM_MB, ramMb);
+    }
+
+    /** true, если выбран режим «Авто» (50% оперативной памяти компьютера). */
+    public boolean isAutoRam() {
+        return ramMb <= AppConfig.RAM_AUTO;
     }
 
     public boolean isAutoConnectToServer() {
@@ -56,6 +63,15 @@ public class LauncherSettings {
 
     public void setLastLogin(String lastLogin) {
         this.lastLogin = lastLogin == null ? "" : lastLogin.trim();
+    }
+
+    /** Код языка интерфейса: {@code ru} (по умолчанию) или {@code en}. */
+    public String getLanguage() {
+        return L10n.normalizeLanguage(language);
+    }
+
+    public void setLanguage(String language) {
+        this.language = L10n.normalizeLanguage(language);
     }
 
     public int getWindowWidth() {

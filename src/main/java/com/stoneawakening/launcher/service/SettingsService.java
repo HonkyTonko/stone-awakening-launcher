@@ -2,6 +2,7 @@ package com.stoneawakening.launcher.service;
 
 import com.stoneawakening.launcher.AppConfig;
 import com.stoneawakening.launcher.LauncherPaths;
+import com.stoneawakening.launcher.i18n.L10n;
 import com.stoneawakening.launcher.model.LauncherSettings;
 import com.stoneawakening.launcher.util.AppLog;
 import com.stoneawakening.launcher.util.JsonStore;
@@ -44,12 +45,14 @@ public final class SettingsService {
         if (loaded == null) {
             loaded = new LauncherSettings();
         }
-        if (loaded.getRamMb() < AppConfig.MIN_RAM_MB) {
+        int ram = loaded.getRamMb();
+        if (ram < AppConfig.RAM_AUTO || (ram > AppConfig.RAM_AUTO && ram < AppConfig.MIN_RAM_MB)) {
             loaded.setRamMb(AppConfig.DEFAULT_RAM_MB);
         }
         if (loaded.getServerAddress() == null) {
             loaded.setServerAddress(AppConfig.DEFAULT_SERVER_ADDRESS);
         }
+        loaded.setLanguage(L10n.normalizeLanguage(loaded.getLanguage()));
         return loaded;
     }
 

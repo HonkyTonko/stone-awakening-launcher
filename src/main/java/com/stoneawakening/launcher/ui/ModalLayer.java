@@ -1,5 +1,6 @@
 package com.stoneawakening.launcher.ui;
 
+import com.stoneawakening.launcher.i18n.Text;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -90,7 +91,7 @@ public final class ModalLayer extends StackPane {
 
     public void showCrashReport(String title, String subtitle, List<String> lastLines) {
         String log = (lastLines == null || lastLines.isEmpty())
-                ? "(Лог пуст — игра не успела ничего вывести.)"
+                ? Text.CRASH_EMPTY_LOG.tr()
                 : String.join(System.lineSeparator(), lastLines);
 
         VBox card = newCard(900);
@@ -101,7 +102,7 @@ public final class ModalLayer extends StackPane {
         header.setAlignment(Pos.CENTER_LEFT);
         StackPane iconBadge = iconBadge(Color.web("#F8E1DB"), Theme.ERROR, "!");
         VBox titles = new VBox(3);
-        Label titleLabel = new Label(title == null ? "Отчёт об ошибке" : title);
+        Label titleLabel = new Label(title == null ? Text.CRASH_DEFAULT_TITLE.tr() : title);
         titleLabel.setFont(Theme.font(Theme.Weight.EXTRABOLD, 29));
         titleLabel.setTextFill(Theme.DARK_GREEN);
         Label subtitleLabel = Ui.wrappingLabel(subtitle == null ? "" : subtitle, Theme.Weight.REGULAR, 15, Theme.MUTED);
@@ -119,9 +120,9 @@ public final class ModalLayer extends StackPane {
         logArea.setMaxWidth(Double.MAX_VALUE);
         VBox.setVgrow(logArea, Priority.ALWAYS);
 
-        Label caption = Ui.label("Последние 100 строк вывода игры", Theme.Weight.MEDIUM, 13.5, Theme.MUTED);
+        Label caption = Ui.label(Text.CRASH_CAPTION.tr(), Theme.Weight.MEDIUM, 13.5, Theme.MUTED);
 
-        Button copy = new Button("Скопировать лог в буфер обмена");
+        Button copy = new Button(Text.CRASH_COPY.tr());
         copy.getStyleClass().add("ui-button-primary");
         copy.setFont(Theme.font(Theme.Weight.BOLD, 16));
         copy.setTextFill(Color.WHITE);
@@ -131,10 +132,10 @@ public final class ModalLayer extends StackPane {
             ClipboardContent content = new ClipboardContent();
             content.putString(log);
             Clipboard.getSystemClipboard().setContent(content);
-            copy.setText("Лог скопирован в буфер");
+            copy.setText(Text.CRASH_COPIED.tr());
         });
 
-        Button close = new Button("Закрыть");
+        Button close = new Button(Text.CLOSE.tr());
         close.getStyleClass().add("ui-button-secondary");
         close.setFont(Theme.font(Theme.Weight.BOLD, 16));
         close.setTextFill(Theme.DARK_GREEN);
@@ -186,23 +187,21 @@ public final class ModalLayer extends StackPane {
         header.setAlignment(Pos.CENTER_LEFT);
         StackPane iconBadge = iconBadge(Color.web("#DDEFD3"), Icons.arrowUp(22, 24, Theme.DARK_GREEN));
         VBox titles = new VBox(4);
-        Label titleLabel = new Label(required ? "Требуется обновление лаунчера" : "Доступно обновление лаунчера");
+        Label titleLabel = new Label(required ? Text.UPDATE_REQUIRED_TITLE.tr() : Text.UPDATE_AVAILABLE_TITLE.tr());
         titleLabel.setFont(Theme.font(Theme.Weight.EXTRABOLD, 27));
         titleLabel.setTextFill(Theme.DARK_GREEN);
-        Label versionLabel = Ui.label("Установлена версия " + currentVersion + "  ·  новая версия " + newVersion,
+        Label versionLabel = Ui.label(Text.UPDATE_VERSION_LINE.tr(currentVersion, newVersion),
                 Theme.Weight.MEDIUM, 15, Theme.MUTED);
         titles.getChildren().addAll(titleLabel, versionLabel);
         header.getChildren().addAll(iconBadge, titles);
 
-        Label text = Ui.wrappingLabel(
-                "Лаунчер скачает установщик новой версии, проверит его SHA-256, тихо установит и перезапустится. "
-                        + "Моды, конфиги, миры и личные файлы игрока останутся нетронутыми.",
+        Label text = Ui.wrappingLabel(Text.UPDATE_TEXT.tr(),
                 Theme.Weight.REGULAR, 15.5, Theme.MUTED_DARK);
         text.setPrefWidth(520);
 
         card.getChildren().addAll(header, text);
         if (notes != null && !notes.isBlank()) {
-            Label notesTitle = Ui.label("Что нового", Theme.Weight.BOLD, 14, Theme.DARK_GREEN);
+            Label notesTitle = Ui.label(Text.UPDATE_WHATSNEW.tr(), Theme.Weight.BOLD, 14, Theme.DARK_GREEN);
             Label notesLabel = Ui.wrappingLabel(notes.trim(), Theme.Weight.REGULAR, 14, Theme.MUTED_DARK);
             notesLabel.setPrefWidth(520);
             notesLabel.setMaxHeight(150);
@@ -210,13 +209,13 @@ public final class ModalLayer extends StackPane {
         }
         if (required) {
             Label requiredNote = Ui.wrappingLabel(
-                    "Эта версия больше не поддерживается сервером — обновление обязательно для продолжения игры.",
+                    Text.UPDATE_REQUIRED_NOTE.tr(),
                     Theme.Weight.MEDIUM, 14, Theme.ERROR);
             requiredNote.setPrefWidth(520);
             card.getChildren().add(requiredNote);
         }
 
-        Button laterButton = new Button("Позже");
+        Button laterButton = new Button(Text.LATER.tr());
         laterButton.getStyleClass().add("ui-button-secondary");
         laterButton.setFont(Theme.font(Theme.Weight.BOLD, 16));
         laterButton.setTextFill(Theme.DARK_GREEN);
@@ -224,7 +223,7 @@ public final class ModalLayer extends StackPane {
         laterButton.setFocusTraversable(false);
         laterButton.setOnAction(e -> later.run());
 
-        Button updateButton = new Button("Обновить и перезапустить");
+        Button updateButton = new Button(Text.UPDATE_NOW.tr());
         updateButton.getStyleClass().add("ui-button-primary");
         updateButton.setFont(Theme.font(Theme.Weight.BOLD, 16));
         updateButton.setTextFill(Color.WHITE);
@@ -262,14 +261,14 @@ public final class ModalLayer extends StackPane {
         HBox header = new HBox(16);
         header.setAlignment(Pos.CENTER_LEFT);
         StackPane iconBadge = iconBadge(Color.web("#F8E1DB"), Theme.ERROR, "!");
-        Label titleLabel = new Label("Не удалось обновить серверные файлы");
+        Label titleLabel = new Label(Text.SYNC_ERROR_TITLE.tr());
         titleLabel.setFont(Theme.font(Theme.Weight.EXTRABOLD, 25));
         titleLabel.setTextFill(Theme.DARK_GREEN);
         header.getChildren().addAll(iconBadge, titleLabel);
 
         Label text = Ui.wrappingLabel(
                 message == null || message.isBlank()
-                        ? "Лаунчер не смог синхронизировать моды и конфиги сервера. Игра не запущена, чтобы не повредить сборку."
+                        ? Text.SYNC_ERROR_DEFAULT.tr()
                         : message,
                 Theme.Weight.REGULAR, 15.5, Theme.MUTED_DARK);
         text.setPrefWidth(570);
@@ -283,7 +282,7 @@ public final class ModalLayer extends StackPane {
                     continue;
                 }
                 if (shown >= 8) {
-                    sb.append("… и ещё ").append(errors.size() - shown).append(" ошибок (см. logs\\launcher.log)");
+                    sb.append(Text.SYNC_ERROR_MORE.tr(errors.size() - shown));
                     break;
                 }
                 if (sb.length() > 0) {
@@ -304,8 +303,8 @@ public final class ModalLayer extends StackPane {
             }
         }
 
-        Label hint = Ui.label("Проверьте подключение к интернету и повторите попытку.", Theme.Weight.MEDIUM, 13.5, Theme.MUTED);
-        Button cancel = new Button("Отмена");
+        Label hint = Ui.label(Text.SYNC_ERROR_HINT.tr(), Theme.Weight.MEDIUM, 13.5, Theme.MUTED);
+        Button cancel = new Button(Text.CANCEL.tr());
         cancel.getStyleClass().add("ui-button-secondary");
         cancel.setFont(Theme.font(Theme.Weight.BOLD, 16));
         cancel.setTextFill(Theme.DARK_GREEN);
@@ -313,7 +312,7 @@ public final class ModalLayer extends StackPane {
         cancel.setFocusTraversable(false);
         cancel.setOnAction(e -> hide());
 
-        Button retry = new Button("Повторить");
+        Button retry = new Button(Text.RETRY.tr());
         retry.getStyleClass().add("ui-button-primary");
         retry.setFont(Theme.font(Theme.Weight.BOLD, 16));
         retry.setTextFill(Color.WHITE);
@@ -345,7 +344,7 @@ public final class ModalLayer extends StackPane {
         card.setPrefWidth(590);
         card.setMaxWidth(590);
 
-        Label titleLabel = new Label(title == null ? "Обновление лаунчера" : title);
+        Label titleLabel = new Label(title == null ? Text.UPDATE_PROGRESS_TITLE.tr() : title);
         titleLabel.setFont(Theme.font(Theme.Weight.EXTRABOLD, 27));
         titleLabel.setTextFill(Theme.DARK_GREEN);
         Label stageLabel = new Label(stage == null ? "" : stage);
@@ -401,7 +400,7 @@ public final class ModalLayer extends StackPane {
         Label text = Ui.wrappingLabel(message == null ? "" : message, Theme.Weight.REGULAR, 15.5, Theme.MUTED_DARK);
         text.setPrefWidth(520);
 
-        Button ok = new Button("Закрыть");
+        Button ok = new Button(Text.CLOSE.tr());
         ok.getStyleClass().add("ui-button-primary");
         ok.setFont(Theme.font(Theme.Weight.BOLD, 16));
         ok.setTextFill(Color.WHITE);

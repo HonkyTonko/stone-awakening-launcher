@@ -1,5 +1,7 @@
 package com.stoneawakening.launcher.model;
 
+import com.stoneawakening.launcher.i18n.Text;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -90,7 +92,6 @@ public class SyncResult {
     }
 
     public String summary() {
-        return "скачано: " + downloaded + ", обновлено: " + updated + ", удалено: " + removed
-                + ", без изменений/пропущено: " + skipped + ", ошибок: " + errors.size();
+        return Text.SYNC_SUMMARY.tr(downloaded, updated, removed, skipped, errors.size());
     }
 }

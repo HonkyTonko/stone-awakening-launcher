@@ -176,6 +176,20 @@ class LaunchServiceTest {
     // ------------------------------------------------------------------
 
     @Test
+    void autoRamModeAllocatesHalfOfPhysicalMemory() throws Exception {
+        LauncherSettings settings = new LauncherSettings();
+        settings.setRamMb(AppConfig.RAM_AUTO);
+        assertTrue(settings.isAutoRam());
+
+        int expected = AppConfig.autoRamMb(AppConfig.totalRamMb());
+        LaunchService.PreparedLaunch prepared = service.prepare(onlineAccount(), settings,
+                "https://worker.example/api/yggdrasil");
+        List<String> cmd = prepared.command();
+        assertTrue(cmd.contains("-Xmx" + expected + "M"), cmd.toString());
+        assertTrue(cmd.contains("-Xms" + Math.min(512, expected) + "M"), cmd.toString());
+    }
+
+    @Test
     void preparesOnlineNeoForgeLaunchWithInheritancePlaceholdersAndAuthlib() throws Exception {
         LauncherSettings settings = new LauncherSettings();
         settings.setRamMb(6144);

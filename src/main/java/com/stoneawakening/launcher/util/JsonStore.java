@@ -3,6 +3,7 @@ package com.stoneawakening.launcher.util;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
+import com.stoneawakening.launcher.i18n.Text;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -34,7 +35,7 @@ public final class JsonStore {
             String json = Files.readString(file, StandardCharsets.UTF_8);
             return gson.fromJson(json, type);
         } catch (JsonParseException e) {
-            throw new IOException("Повреждённый JSON в " + file.getFileName() + ": " + e.getMessage(), e);
+            throw new IOException(Text.JSON_ERR_CORRUPT.tr(file.getFileName(), e.getMessage()), e);
         }
     }
 

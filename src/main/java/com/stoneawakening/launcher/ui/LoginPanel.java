@@ -1,6 +1,7 @@
 package com.stoneawakening.launcher.ui;
 
 import com.stoneawakening.launcher.AppConfig;
+import com.stoneawakening.launcher.i18n.Text;
 import javafx.application.Platform;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -56,16 +57,16 @@ public final class LoginPanel extends Pane {
         bg.setEffect(new DropShadow(22, 0, 8, Color.rgb(90, 60, 25, 0.14)));
         bg.setMouseTransparent(true);
 
-        var title = Ui.label("Вход в аккаунт", Theme.Weight.EXTRABOLD, 31, Theme.DARK_GREEN);
+        var title = Ui.label(Text.LOGIN_TITLE.tr(), Theme.Weight.EXTRABOLD, 31, Theme.DARK_GREEN);
         title.relocate(34, 22);
 
-        Label subtitle = Ui.label("Аккаунт с сайта Stone Awakening — тот же никнейм и пароль", Theme.Weight.REGULAR, 14.2, Theme.MUTED);
+        Label subtitle = Ui.label(Text.LOGIN_SUBTITLE.tr(), Theme.Weight.REGULAR, 14.2, Theme.MUTED);
         subtitle.relocate(35, 66);
 
-        Label loginLabel = Ui.label("Никнейм", Theme.Weight.SEMIBOLD, 15, Theme.MUTED_DARK);
+        Label loginLabel = Ui.label(Text.LOGIN_NICKNAME_LABEL.tr(), Theme.Weight.SEMIBOLD, 15, Theme.MUTED_DARK);
         loginLabel.relocate(36, 102);
 
-        Label loginHint = Ui.label(AppConfig.NICKNAME_RULE, Theme.Weight.REGULAR, 12.5, Theme.MUTED);
+        Label loginHint = Ui.label(Text.NICKNAME_RULE.tr(), Theme.Weight.REGULAR, 12.5, Theme.MUTED);
         loginHint.setAlignment(Pos.CENTER_RIGHT);
         loginHint.setPrefWidth(310);
         loginHint.setMinWidth(310);
@@ -73,7 +74,7 @@ public final class LoginPanel extends Pane {
         loginHint.relocate(34 + 475 - 310, 104.5);
 
         loginField = new TextField();
-        loginField.setPromptText("Введите никнейм");
+        loginField.setPromptText(Text.LOGIN_NICKNAME_PROMPT.tr());
         loginField.getStyleClass().add("login-field");
         loginField.setFont(Theme.font(Theme.Weight.MEDIUM, 18));
         loginField.setPrefSize(475, 50);
@@ -82,13 +83,13 @@ public final class LoginPanel extends Pane {
         loginField.relocate(34, 126);
         loginField.setTextFormatter(new TextFormatter<>(LoginPanel::filterNicknameChange));
 
-        Label passwordLabel = Ui.label("Пароль", Theme.Weight.SEMIBOLD, 15, Theme.MUTED_DARK);
+        Label passwordLabel = Ui.label(Text.LOGIN_PASSWORD_LABEL.tr(), Theme.Weight.SEMIBOLD, 15, Theme.MUTED_DARK);
         passwordLabel.relocate(36, 190);
 
         passwordInput = new PasswordInput();
         passwordInput.relocate(34, 214);
 
-        rememberCheck = new CheckBox("Запомнить меня");
+        rememberCheck = new CheckBox(Text.LOGIN_REMEMBER.tr());
         rememberCheck.getStyleClass().add("remember-check");
         rememberCheck.setFont(Theme.font(Theme.Weight.MEDIUM, 16));
         rememberCheck.setTextFill(Theme.MUTED_DARK);
@@ -101,7 +102,7 @@ public final class LoginPanel extends Pane {
         messageLabel.setMinHeight(40);
         messageLabel.relocate(34, 306);
 
-        loginButton = new Button("Войти");
+        loginButton = new Button(Text.LOGIN_BUTTON.tr());
         loginButton.getStyleClass().add("login-primary");
         loginButton.setFont(Theme.font(Theme.Weight.BOLD, 24));
         loginButton.setTextFill(Color.WHITE);
@@ -111,7 +112,7 @@ public final class LoginPanel extends Pane {
         loginButton.relocate(34, 346);
         loginButton.setFocusTraversable(false);
 
-        registerButton = new Button("Зарегистрироваться на сайте");
+        registerButton = new Button(Text.LOGIN_REGISTER.tr());
         registerButton.getStyleClass().add("login-secondary");
         registerButton.setFont(Theme.font(Theme.Weight.BOLD, 20));
         registerButton.setTextFill(Theme.DARK_GREEN);
@@ -182,8 +183,9 @@ public final class LoginPanel extends Pane {
             return false;
         }
         if (!AppConfig.isValidNickname(login)) {
-            showError("Никнейм: " + AppConfig.NICKNAME_RULE
-                    + (login.length() < AppConfig.NICKNAME_MIN_LENGTH ? " (минимум 3 символа)." : "."));
+            showError(login.length() < AppConfig.NICKNAME_MIN_LENGTH
+                    ? Text.NICKNAME_ERROR_SHORT.tr(Text.NICKNAME_RULE.tr())
+                    : Text.NICKNAME_ERROR.tr(Text.NICKNAME_RULE.tr()));
             loginField.requestFocus();
             return false;
         }
@@ -195,12 +197,12 @@ public final class LoginPanel extends Pane {
             return;
         }
         String login = currentNickname();
-        if (!validateNickname(login, "Введите никнейм.")) {
+        if (!validateNickname(login, Text.LOGIN_ERROR_EMPTY_NICK.tr())) {
             return;
         }
         String password = passwordInput.getText();
         if (password.isEmpty()) {
-            showError("Введите пароль.");
+            showError(Text.LOGIN_ERROR_EMPTY_PASSWORD.tr());
             passwordInput.requestInputFocus();
             return;
         }
@@ -219,7 +221,7 @@ public final class LoginPanel extends Pane {
     public void setLoading(boolean loading, String stage) {
         this.busy = loading;
         setControlsDisabled(loading);
-        loginButton.setText(loading ? "Вход..." : "Войти");
+        loginButton.setText(loading ? Text.LOGIN_BUTTON_LOADING.tr() : Text.LOGIN_BUTTON.tr());
         if (loading) {
             messageLabel.setTextFill(Theme.MUTED_DARK);
             messageLabel.setText(stage == null ? "" : stage);
@@ -228,7 +230,7 @@ public final class LoginPanel extends Pane {
 
     public void showError(String message) {
         messageLabel.setTextFill(Theme.ERROR);
-        messageLabel.setText(message == null ? "Не удалось выполнить вход." : message);
+        messageLabel.setText(message == null ? Text.LOGIN_ERROR_DEFAULT.tr() : message);
     }
 
     public void clearMessage() {
@@ -260,6 +262,43 @@ public final class LoginPanel extends Pane {
 
     public boolean isBusy() {
         return busy;
+    }
+
+    /** Снимок состояния формы для сохранения введённых данных при смене языка. */
+    public record Snapshot(String login, String password, boolean remember, boolean showPassword,
+                           boolean busy, String message, boolean error) {
+    }
+
+    Snapshot snapshot() {
+        return new Snapshot(
+                loginField.getText() == null ? "" : loginField.getText(),
+                passwordInput.getText(),
+                rememberCheck.isSelected(),
+                passwordInput.isShowingPassword(),
+                busy,
+                messageLabel.getText() == null ? "" : messageLabel.getText(),
+                Theme.ERROR.equals(messageLabel.getTextFill()));
+    }
+
+    void restore(Snapshot snapshot) {
+        if (snapshot == null) {
+            return;
+        }
+        loginField.setText(snapshot.login());
+        rememberCheck.setSelected(snapshot.remember());
+        passwordInput.setText(snapshot.password());
+        if (snapshot.showPassword() && !passwordInput.isShowingPassword()) {
+            passwordInput.toggleVisibility();
+        }
+        busy = snapshot.busy();
+        setControlsDisabled(busy);
+        loginButton.setText(busy ? Text.LOGIN_BUTTON_LOADING.tr() : Text.LOGIN_BUTTON.tr());
+        if (snapshot.message().isBlank()) {
+            clearMessage();
+        } else {
+            messageLabel.setText(snapshot.message());
+            messageLabel.setTextFill(snapshot.error() ? Theme.ERROR : Theme.MUTED_DARK);
+        }
     }
 
     /** Доступ для QA-снимков: заполнить поля и при необходимости показать пароль. */

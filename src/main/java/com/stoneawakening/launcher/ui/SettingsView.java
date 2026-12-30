@@ -2,24 +2,26 @@ package com.stoneawakening.launcher.ui;
 
 import com.stoneawakening.launcher.AppConfig;
 import com.stoneawakening.launcher.LauncherContext;
+import com.stoneawakening.launcher.i18n.L10n;
+import com.stoneawakening.launcher.i18n.Text;
 import com.stoneawakening.launcher.model.LauncherSettings;
 import javafx.animation.PauseTransition;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.OverrunStyle;
 import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
 import javafx.scene.effect.DropShadow;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 
-import java.lang.management.ManagementFactory;
-
 /**
- * Экран настроек: RAM, автоподключение к серверу и папка игры.
+ * Экран настроек: RAM, автоподключение к серверу, папка игры и язык интерфейса.
  * Контент собран в левой кремовой колонке (543 px, как карточка сборки на главном экране),
  * чтобы иллюстрация острова справа оставалась открытой.
  */
@@ -41,7 +43,10 @@ public final class SettingsView extends Pane {
     private final TextField serverField;
     private final Label serverHint;
     private final Label pathValue;
+    private final Button languageRu;
+    private final Button languageEn;
     private final PauseTransition saveDebounce = new PauseTransition(Duration.millis(280));
+    private final int totalRamMb = AppConfig.totalRamMb();
     private boolean updating;
     private int maxRamMb;
 
@@ -53,96 +58,95 @@ public final class SettingsView extends Pane {
         setMaxSize(AppConfig.DESIGN_WIDTH, AppConfig.DESIGN_HEIGHT);
         setPickOnBounds(false);
 
-        var title = Ui.fittedUniform("Настройки", Theme.Weight.EXTRABOLD, 68, 168, 138, 430, 58,
+        var title = Ui.fittedUniform(Text.SETTINGS_TITLE.tr(), Theme.Weight.EXTRABOLD, 68, 168, 138, 430, 58,
                 Theme.DARK_GREEN);
-        var subtitle = Ui.label("Память, автоподключение и папки игры", Theme.Weight.REGULAR, 18, Theme.MUTED);
+        var subtitle = Ui.label(Text.SETTINGS_SUBTITLE.tr(), Theme.Weight.REGULAR, 18, Theme.MUTED);
         subtitle.relocate(170, 208);
 
         LauncherSettings settings = ctx.settings();
-        maxRamMb = Math.max(computeMaxRamMb(), roundRam(settings.getRamMb()));
+        maxRamMb = resolveMaxRamMb(settings);
 
         // ---------------- Карточка 1: оперативная память ----------------
-        Card ramCard = new Card(COL_X, 254, COL_W, 190);
-        Label ramTitle = Ui.label("Оперативная память", Theme.Weight.BOLD, 23, Theme.DARK_GREEN);
-        ramTitle.relocate(PAD, 20);
-        Label ramDesc = Ui.label("Сколько ОЗУ выделить Minecraft. Рекомендуется 4–8 ГБ.", Theme.Weight.REGULAR, 14.5, Theme.MUTED);
-        ramDesc.relocate(PAD, 68);
+        Card ramCard = new Card(COL_X, 248, COL_W, 172);
+        Label ramTitle = Ui.label(Text.RAM_TITLE.tr(), Theme.Weight.BOLD, 23, Theme.DARK_GREEN);
+        ramTitle.relocate(PAD, 12);
+        Label ramDesc = Ui.label(Text.RAM_DESC.tr(), Theme.Weight.REGULAR, 14.5, Theme.MUTED);
+        ramDesc.relocate(PAD, 66);
 
-        ramGbLabel = new Label("4 ГБ");
+        ramGbLabel = new Label();
         ramGbLabel.setFont(Theme.font(Theme.Weight.EXTRABOLD, 34));
         ramGbLabel.setTextFill(Theme.DARK_GREEN);
         ramGbLabel.setAlignment(Pos.CENTER_RIGHT);
-        ramGbLabel.setPrefWidth(150);
-        ramGbLabel.relocate(COL_W - PAD - 150, 14);
+        ramGbLabel.setPrefWidth(170);
+        ramGbLabel.relocate(COL_W - PAD - 170, 8);
 
-        ramMbLabel = new Label("4096 МБ");
+        ramMbLabel = new Label();
         ramMbLabel.setFont(Theme.font(Theme.Weight.MEDIUM, 13.5));
         ramMbLabel.setTextFill(Theme.MUTED);
         ramMbLabel.setAlignment(Pos.CENTER_RIGHT);
-        ramMbLabel.setPrefWidth(150);
-        ramMbLabel.relocate(COL_W - PAD - 150, 51);
+        ramMbLabel.setPrefWidth(190);
+        ramMbLabel.relocate(COL_W - PAD - 190, 45);
 
-        ramSlider = new Slider(AppConfig.MIN_RAM_MB, maxRamMb, clampRam(settings.getRamMb()));
+        ramSlider = new Slider(0, maxSlot(), ramToSlot(settings.getRamMb()));
         ramSlider.getStyleClass().add("ram-slider");
-        ramSlider.setBlockIncrement(AppConfig.RAM_STEP_MB);
-        ramSlider.setMajorTickUnit(AppConfig.RAM_STEP_MB);
+        ramSlider.setBlockIncrement(1);
+        ramSlider.setMajorTickUnit(1);
         ramSlider.setMinorTickCount(0);
         ramSlider.setSnapToTicks(true);
         ramSlider.setPrefWidth(INNER_W);
         ramSlider.setMinWidth(INNER_W);
         ramSlider.setMaxWidth(INNER_W);
-        ramSlider.relocate(PAD - 4, 104);
+        ramSlider.relocate(PAD - 4, 96);
         ramSlider.setFocusTraversable(false);
 
-        ramMinLabel = Ui.label("1 ГБ", Theme.Weight.MEDIUM, 13.5, Theme.MUTED);
-        ramMinLabel.relocate(PAD, 144);
+        ramMinLabel = Ui.label(Text.RAM_AUTO.tr(), Theme.Weight.MEDIUM, 13.5, Theme.MUTED);
+        ramMinLabel.relocate(PAD, 134);
         ramMaxLabel = Ui.label(Ui.formatRam(maxRamMb), Theme.Weight.MEDIUM, 13.5, Theme.MUTED);
         ramMaxLabel.setPrefWidth(140);
         ramMaxLabel.setAlignment(Pos.CENTER_RIGHT);
-        ramMaxLabel.relocate(COL_W - PAD - 140, 144);
+        ramMaxLabel.relocate(COL_W - PAD - 140, 134);
 
         ramCard.getChildren().addAll(ramTitle, ramDesc, ramGbLabel, ramMbLabel, ramSlider, ramMinLabel, ramMaxLabel);
 
         // ---------------- Карточка 2: автоподключение ----------------
-        Card connectCard = new Card(COL_X, 458, COL_W, 210);
-        Label connectTitle = Ui.label("Автоподключение к серверу", Theme.Weight.BOLD, 23, Theme.DARK_GREEN);
-        connectTitle.relocate(PAD, 20);
-        Label connectDesc = Ui.label("Сразу подключаться к серверу сборки при запуске.", Theme.Weight.REGULAR, 14.5, Theme.MUTED);
-        connectDesc.relocate(PAD, 56);
+        Card connectCard = new Card(COL_X, 432, COL_W, 176);
+        Label connectTitle = Ui.label(Text.CONNECT_TITLE.tr(), Theme.Weight.BOLD, 23, Theme.DARK_GREEN);
+        connectTitle.relocate(PAD, 12);
+        Label connectDesc = Ui.label(Text.CONNECT_DESC.tr(), Theme.Weight.REGULAR, 14.5, Theme.MUTED);
+        connectDesc.relocate(PAD, 44);
 
         autoConnectToggle = new ToggleSwitch(settings.isAutoConnectToServer());
-        autoConnectToggle.relocate(COL_W - PAD - 48, 24);
-        autoConnectToggle.setTooltip(new Tooltip("Подключаться к серверу при старте игры"));
+        autoConnectToggle.relocate(COL_W - PAD - 48, 16);
+        autoConnectToggle.setTooltip(new Tooltip(Text.CONNECT_TOOLTIP.tr()));
 
         serverField = new TextField(settings.getServerAddress() == null ? "" : settings.getServerAddress());
         serverField.getStyleClass().add("ui-field");
-        serverField.setPromptText("Адрес сервера, например play.example.ru");
+        serverField.setPromptText(Text.SERVER_PROMPT.tr());
         serverField.setFont(Theme.font(Theme.Weight.MEDIUM, 16));
-        serverField.setPrefSize(INNER_W, 46);
-        serverField.setMinSize(INNER_W, 46);
-        serverField.setMaxSize(INNER_W, 46);
-        serverField.relocate(PAD, 92);
+        serverField.setPrefSize(INNER_W, 42);
+        serverField.setMinSize(INNER_W, 42);
+        serverField.setMaxSize(INNER_W, 42);
+        serverField.relocate(PAD, 72);
 
-        serverHint = Ui.wrappingLabel("Адрес передаётся игре параметром --quickPlayMultiplayer (Minecraft 1.21.1+).",
-                Theme.Weight.REGULAR, 13.5, Theme.MUTED);
+        serverHint = Ui.wrappingLabel(Text.SERVER_HINT.tr(), Theme.Weight.REGULAR, 13.5, Theme.MUTED);
         serverHint.setPrefWidth(INNER_W);
-        serverHint.relocate(PAD, 148);
+        serverHint.relocate(PAD, 122);
 
         connectCard.getChildren().addAll(connectTitle, connectDesc, autoConnectToggle, serverField, serverHint);
 
         // ---------------- Карточка 3: папка игры ----------------
-        Card folderCard = new Card(COL_X, 682, COL_W, 190);
-        Label folderTitle = Ui.label("Папка игры", Theme.Weight.BOLD, 23, Theme.DARK_GREEN);
-        folderTitle.relocate(PAD, 20);
+        Card folderCard = new Card(COL_X, 620, COL_W, 150);
+        Label folderTitle = Ui.label(Text.FOLDER_TITLE.tr(), Theme.Weight.BOLD, 23, Theme.DARK_GREEN);
+        folderTitle.relocate(PAD, 12);
 
-        Button openFolder = new Button("Открыть папку");
+        Button openFolder = new Button(Text.FOLDER_OPEN.tr());
         openFolder.getStyleClass().add("ui-button-primary");
         openFolder.setFont(Theme.font(Theme.Weight.BOLD, 16.5));
         openFolder.setTextFill(Color.WHITE);
-        openFolder.setPrefSize(170, 44);
-        openFolder.setMinSize(170, 44);
-        openFolder.setMaxSize(170, 44);
-        openFolder.relocate(COL_W - PAD - 170, 16);
+        openFolder.setPrefSize(174, 42);
+        openFolder.setMinSize(174, 42);
+        openFolder.setMaxSize(174, 42);
+        openFolder.relocate(COL_W - PAD - 174, 10);
         openFolder.setFocusTraversable(false);
         openFolder.setOnAction(e -> root.openGameFolder());
         Motion.pressable(openFolder, 1.03, 0.96);
@@ -152,26 +156,41 @@ public final class SettingsView extends Pane {
         pathValue.setFont(Theme.font(Theme.Weight.MEDIUM, 13.5));
         pathValue.setTextFill(Theme.MUTED_DARK);
         pathValue.setWrapText(false);
-        pathValue.setTextOverrun(javafx.scene.control.OverrunStyle.ELLIPSIS);
+        pathValue.setTextOverrun(OverrunStyle.ELLIPSIS);
         pathValue.setMaxWidth(INNER_W);
         pathValue.setPrefWidth(INNER_W);
-        pathValue.relocate(PAD, 62);
+        pathValue.relocate(PAD, 54);
         Tooltip.install(pathValue, new Tooltip("%APPDATA%\\.stoneawakening\n" + actualPath));
 
-        Label folderNote = Ui.wrappingLabel(
-                "Моды, конфиги, миры, логи и кэш скинов. Файлы игрока лаунчер не изменяет.",
-                Theme.Weight.REGULAR, 13.5, Theme.MUTED);
+        Label folderNote = Ui.wrappingLabel(Text.FOLDER_NOTE.tr(), Theme.Weight.REGULAR, 13.5, Theme.MUTED);
         folderNote.setPrefWidth(INNER_W);
-        folderNote.relocate(PAD, 118);
+        folderNote.relocate(PAD, 92);
 
         folderCard.getChildren().addAll(folderTitle, openFolder, pathValue, folderNote);
 
-        Label footer = Ui.label("Версия " + AppConfig.CURRENT_LAUNCHER_VERSION
-                        + "  ·  Java 21  ·  " + AppConfig.TARGET_PROFILE_ID,
-                Theme.Weight.MEDIUM, 12.5, Theme.MUTED);
-        footer.relocate(170, 890);
+        // ---------------- Карточка 4: язык интерфейса ----------------
+        Card languageCard = new Card(COL_X, 784, COL_W, 94);
+        Label languageTitle = Ui.label(Text.LANGUAGE_TITLE.tr(), Theme.Weight.BOLD, 23, Theme.DARK_GREEN);
+        languageTitle.relocate(PAD, 12);
+        Label languageDesc = Ui.wrappingLabel(Text.LANGUAGE_DESC.tr(), Theme.Weight.REGULAR, 14, Theme.MUTED);
+        languageDesc.setPrefWidth(INNER_W);
+        languageDesc.relocate(PAD, 56);
 
-        getChildren().addAll(title, subtitle, ramCard, connectCard, folderCard, footer);
+        languageRu = languageButton(Text.LANGUAGE_RU.tr(), 116);
+        languageEn = languageButton(Text.LANGUAGE_EN.tr(), 104);
+        languageRu.setOnAction(e -> root.changeLanguage(L10n.RUSSIAN));
+        languageEn.setOnAction(e -> root.changeLanguage(L10n.ENGLISH));
+        HBox languageBox = new HBox(8, languageRu, languageEn);
+        languageBox.setAlignment(Pos.CENTER_LEFT);
+        languageBox.relocate(COL_W - PAD - 228, 12);
+        languageCard.getChildren().addAll(languageTitle, languageDesc, languageBox);
+
+        Label footer = Ui.label(Text.SETTINGS_FOOTER.tr(AppConfig.CURRENT_LAUNCHER_VERSION,
+                        AppConfig.TARGET_PROFILE_ID),
+                Theme.Weight.MEDIUM, 12.5, Theme.MUTED);
+        footer.relocate(170, 896);
+
+        getChildren().addAll(title, subtitle, ramCard, connectCard, folderCard, languageCard, footer);
 
         // ---------------- Реакции ----------------
         saveDebounce.setOnFinished(e -> ctx.settingsService.save());
@@ -180,7 +199,7 @@ public final class SettingsView extends Pane {
             if (updating) {
                 return;
             }
-            int mb = clampRam((int) Math.round(newV.doubleValue() / AppConfig.RAM_STEP_MB) * AppConfig.RAM_STEP_MB);
+            int mb = slotToRam((int) Math.round(newV.doubleValue()));
             settings.setRamMb(mb);
             updateRamLabels(mb);
             saveDebounce.playFromStart();
@@ -222,22 +241,32 @@ public final class SettingsView extends Pane {
     public void refreshFromSettings() {
         updating = true;
         LauncherSettings settings = ctx.settings();
-        maxRamMb = Math.max(computeMaxRamMb(), roundRam(settings.getRamMb()));
-        ramSlider.setMax(maxRamMb);
-        int ram = clampRam(settings.getRamMb());
-        ramSlider.setValue(ram);
-        ramGbLabel.setText(Ui.formatRam(ram));
-        ramMbLabel.setText(ram + " МБ");
+        maxRamMb = resolveMaxRamMb(settings);
+        ramSlider.setMax(maxSlot());
+        ramSlider.setValue(ramToSlot(settings.getRamMb()));
+        updateRamLabels(slotToRam(ramToSlot(settings.getRamMb())));
         ramMaxLabel.setText(Ui.formatRam(maxRamMb));
         autoConnectToggle.setSelected(settings.isAutoConnectToServer());
         serverField.setText(settings.getServerAddress() == null ? "" : settings.getServerAddress());
+        styleLanguageButton(languageRu, L10n.RUSSIAN.equals(L10n.languageCode()));
+        styleLanguageButton(languageEn, L10n.ENGLISH.equals(L10n.languageCode()));
         updating = false;
         updateServerFieldState();
     }
 
+    private int resolveMaxRamMb(LauncherSettings settings) {
+        int configured = Math.min(AppConfig.MAX_RAM_MB_HARD, roundRam(settings.getRamMb()));
+        return Math.max(AppConfig.maxRamMb(totalRamMb), configured);
+    }
+
     private void updateRamLabels(int mb) {
-        ramGbLabel.setText(Ui.formatRam(mb));
-        ramMbLabel.setText(mb + " МБ");
+        if (mb <= AppConfig.RAM_AUTO) {
+            ramGbLabel.setText(Text.RAM_AUTO.tr());
+            ramMbLabel.setText(Text.RAM_AUTO_DETAIL.tr(Ui.formatRam(AppConfig.autoRamMb(totalRamMb))));
+        } else {
+            ramGbLabel.setText(Ui.formatRam(mb));
+            ramMbLabel.setText(Text.RAM_MB.tr(mb));
+        }
     }
 
     private void updateServerFieldState() {
@@ -245,6 +274,23 @@ public final class SettingsView extends Pane {
         serverField.setDisable(!on);
         serverField.setOpacity(on ? 1.0 : 0.6);
         serverHint.setOpacity(on ? 1.0 : 0.6);
+    }
+
+    private static Button languageButton(String text, double width) {
+        Button button = new Button(text);
+        button.setFont(Theme.font(Theme.Weight.BOLD, 14.5));
+        button.setPrefSize(width, 42);
+        button.setMinSize(width, 42);
+        button.setMaxSize(width, 42);
+        button.setFocusTraversable(false);
+        Motion.pressable(button, 1.03, 0.96);
+        return button;
+    }
+
+    private static void styleLanguageButton(Button button, boolean active) {
+        button.getStyleClass().removeAll("ui-button-primary", "ui-button-secondary");
+        button.getStyleClass().add(active ? "ui-button-primary" : "ui-button-secondary");
+        button.setTextFill(active ? Color.WHITE : Theme.DARK_GREEN);
     }
 
     private int clampRam(int ramMb) {
@@ -256,20 +302,24 @@ public final class SettingsView extends Pane {
         return Math.round(mb / (float) AppConfig.RAM_STEP_MB) * AppConfig.RAM_STEP_MB;
     }
 
-    private static int computeMaxRamMb() {
-        try {
-            var os = ManagementFactory.getOperatingSystemMXBean();
-            if (os instanceof com.sun.management.OperatingSystemMXBean sun) {
-                long totalMb = sun.getTotalMemorySize() / (1024L * 1024L);
-                if (totalMb > 0) {
-                    int rounded = (int) ((totalMb / AppConfig.RAM_STEP_MB) * AppConfig.RAM_STEP_MB);
-                    return Math.max(2048, Math.min(AppConfig.MAX_RAM_MB_HARD, rounded));
-                }
-            }
-        } catch (Throwable ignored) {
-            // не критично — используем значение по умолчанию
+    /** Номер деления ползунка: 0 — «Авто» (50% ОЗУ), 1..maxSlot — 1 ГБ, 1.5 ГБ и т. д. */
+    private int maxSlot() {
+        return 1 + Math.max(0, (maxRamMb - AppConfig.MIN_RAM_MB) / AppConfig.RAM_STEP_MB);
+    }
+
+    private int ramToSlot(int ramMb) {
+        if (ramMb <= AppConfig.RAM_AUTO) {
+            return 0;
         }
-        return 16384;
+        return 1 + (clampRam(ramMb) - AppConfig.MIN_RAM_MB) / AppConfig.RAM_STEP_MB;
+    }
+
+    private int slotToRam(int slot) {
+        int clampedSlot = Math.max(0, Math.min(maxSlot(), slot));
+        if (clampedSlot == 0) {
+            return AppConfig.RAM_AUTO;
+        }
+        return clampRam(AppConfig.MIN_RAM_MB + (clampedSlot - 1) * AppConfig.RAM_STEP_MB);
     }
 
     /** Непрозрачная кремовая карточка в стиле карточки сборки на главном экране. */

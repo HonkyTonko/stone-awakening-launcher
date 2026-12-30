@@ -1,5 +1,6 @@
 package com.stoneawakening.launcher;
 
+import com.stoneawakening.launcher.i18n.L10n;
 import com.stoneawakening.launcher.service.AccountService;
 import com.stoneawakening.launcher.service.FileSyncService;
 import com.stoneawakening.launcher.service.GameInstallService;
@@ -32,6 +33,7 @@ public final class LauncherContext {
         this.json = new JsonStore();
         this.network = new NetworkClient(json);
         this.settingsService = new SettingsService(paths, json);
+        L10n.setLanguage(settingsService.settings().getLanguage());
         this.accountService = new AccountService(paths, json, network, settingsService);
         this.manifestService = new ManifestService(network, json);
         this.fileSyncService = new FileSyncService(paths, json, network);

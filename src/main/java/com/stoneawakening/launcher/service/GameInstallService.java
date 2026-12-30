@@ -7,6 +7,7 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.stoneawakening.launcher.AppConfig;
 import com.stoneawakening.launcher.LauncherPaths;
+import com.stoneawakening.launcher.i18n.Text;
 import com.stoneawakening.launcher.model.LaunchException;
 import com.stoneawakening.launcher.util.AppLog;
 import com.stoneawakening.launcher.util.Hashes;
@@ -149,7 +150,9 @@ public final class GameInstallService {
             }
             int limit = Math.min(4, missing.size());
             String joined = String.join("; ", missing.subList(0, limit));
-            return missing.size() > limit ? joined + "; и ещё " + (missing.size() - limit) : joined;
+            return missing.size() > limit
+                    ? joined + ";" + Text.INSTALL_AND_MORE.tr(missing.size() - limit)
+                    : joined;
         }
     }
 
@@ -207,7 +210,7 @@ public final class GameInstallService {
         try {
             found = locator.findTargetVersion();
         } catch (LaunchException e) {
-            missing.add("профиль NeoForge для Minecraft " + sources.gameVersion);
+            missing.add(Text.INSTALL_MISSING_PROFILE.tr(sources.gameVersion));
             return new InstallStatus(false, "", missing);
         }
 
@@ -221,19 +224,19 @@ public final class GameInstallService {
         int depth = 0;
         while (cursor != null) {
             if (++depth > 12) {
-                missing.add("слишком глубокая цепочка наследования профилей");
+                missing.add(Text.INSTALL_MISSING_DEEP.tr());
                 break;
             }
             JsonObject obj;
             try {
                 obj = locator.readJsonObject(cursor.jsonFile);
             } catch (LaunchException e) {
-                missing.add("корректный JSON профиля " + cursor.folderName);
+                missing.add(Text.INSTALL_MISSING_JSON.tr(cursor.folderName));
                 break;
             }
             String id = firstNonBlank(string(obj, "id"), cursor.folderName);
             if (!seenIds.add(id.toLowerCase(Locale.ROOT))) {
-                missing.add("циклическое наследование профилей вокруг " + id);
+                missing.add(Text.INSTALL_MISSING_CYCLE.tr(id));
                 break;
             }
             if (depth == 1) {
@@ -267,7 +270,7 @@ public final class GameInstallService {
             }
             cursor = locator.findVersionById(parent);
             if (cursor == null) {
-                missing.add("профиль " + parent + " (versions/" + parent + "/" + parent + ".json)");
+                missing.add(Text.INSTALL_MISSING_PARENT.tr(parent, parent, parent));
                 break;
             }
         }
@@ -280,15 +283,16 @@ public final class GameInstallService {
         }
         if (!missingLibs.isEmpty()) {
             int shown = Math.min(3, missingLibs.size());
-            missing.add("библиотеки (" + missingLibs.size() + "): " + String.join(", ", missingLibs.subList(0, shown))
-                    + (missingLibs.size() > shown ? " и ещё " + (missingLibs.size() - shown) : ""));
+            missing.add(Text.INSTALL_MISSING_LIBS.tr(missingLibs.size(),
+                    String.join(", ", missingLibs.subList(0, shown)),
+                    missingLibs.size() > shown ? Text.INSTALL_AND_MORE.tr(missingLibs.size() - shown) : ""));
         }
         if (locator.findClientJar(chainIds) == null) {
             missing.add("versions/" + sources.gameVersion + "/" + sources.gameVersion + ".jar");
         }
 
         if (assetsIndexId.isBlank()) {
-            missing.add("индекс ресурсов Minecraft (assetIndex)");
+            missing.add(Text.INSTALL_MISSING_INDEX.tr());
         } else {
             Path assetsRoot = findAssetsRootWithIndex(assetsIndexId);
             if (assetsRoot == null) {
@@ -296,7 +300,7 @@ public final class GameInstallService {
             } else if (checkAssetObjects) {
                 int missingObjects = countMissingAssetObjects(assetsRoot, assetsIndexId);
                 if (missingObjects > 0) {
-                    missing.add("ресурсы assets/objects: отсутствует файлов — " + missingObjects);
+                    missing.add(Text.INSTALL_MISSING_ASSETS.tr(missingObjects));
                 }
             }
         }
@@ -320,21 +324,21 @@ public final class GameInstallService {
             Files.createDirectories(paths.logsDir());
             Files.createDirectories(paths.cacheDownloadDir());
         } catch (IOException e) {
-            throw new LaunchException("Не удалось создать папки для установки: " + e.getMessage(), e);
+            throw new LaunchException(Text.INSTALL_ERR_CREATE_DIRS.tr(e.getMessage()), e);
         }
 
         String gameVersion = sources.gameVersion;
-        String loadingStage = "Загрузка Minecraft " + gameVersion + "...";
-        reporter.report(loadingStage, 0.005, "Получаем список версий Mojang", true);
+        String loadingStage = Text.INSTALL_STAGE_LOADING.tr(gameVersion);
+        reporter.report(loadingStage, 0.005, Text.INSTALL_DETAIL_MOJANG_LIST.tr(), true);
 
         // 1. Список версий Mojang → ссылка и SHA-1 на JSON версии.
         JsonObject manifest = parseJsonObject(fetchBytes(sources.manifestUrl, "", MAX_JSON_BYTES, "version_manifest_v2.json"),
                 "version_manifest_v2.json");
         VersionEntry entry = findVersionEntry(manifest, gameVersion);
         if (entry == null) {
-            throw new LaunchException("В списке версий Mojang не найдена версия " + gameVersion);
+            throw new LaunchException(Text.INSTALL_ERR_NO_VERSION.tr(gameVersion));
         }
-        reporter.report(loadingStage, 0.015, "Скачиваем описание версии " + gameVersion, false);
+        reporter.report(loadingStage, 0.015, Text.INSTALL_DETAIL_VERSION_JSON.tr(gameVersion), false);
 
         // 2. JSON версии 1.21.1 → versions/1.21.1/1.21.1.json.
         byte[] versionJsonBytes = fetchBytes(entry.url, entry.sha1, MAX_JSON_BYTES, gameVersion + ".json");
@@ -345,23 +349,23 @@ public final class GameInstallService {
             Files.createDirectories(versionDir);
             writeAtomically(versionJsonFile, versionJsonBytes);
         } catch (IOException e) {
-            throw new LaunchException("Не удалось сохранить " + versionJsonFile + ": " + e.getMessage(), e);
+            throw new LaunchException(Text.INSTALL_ERR_SAVE.tr(versionJsonFile, e.getMessage()), e);
         }
 
         // 3. Клиентский jar → versions/1.21.1/1.21.1.jar.
         JsonObject downloads = objectOrNull(versionJson, "downloads");
         JsonObject client = downloads == null ? null : objectOrNull(downloads, "client");
         if (client == null || string(client, "url").isBlank()) {
-            throw new LaunchException("В JSON версии " + gameVersion + " нет данных о клиентском jar");
+            throw new LaunchException(Text.INSTALL_ERR_NO_CLIENT.tr(gameVersion));
         }
         long clientSize = longValue(client, "size", -1);
         String clientSha1 = string(client, "sha1");
-        DownloadTask clientTask = new DownloadTask("клиент " + gameVersion + " (" + formatMb(clientSize) + ")",
+        DownloadTask clientTask = new DownloadTask(Text.INSTALL_TASK_CLIENT.tr(gameVersion, formatMb(clientSize)),
                 string(client, "url"), versionDir.resolve(gameVersion + ".jar"), clientSha1, clientSize,
                 maxBytesFor(clientSize));
-        reporter.report(loadingStage, P_VERSION, "Скачиваем клиент " + gameVersion + " (" + formatMb(clientSize) + ")", true);
+        reporter.report(loadingStage, P_VERSION, Text.INSTALL_DETAIL_CLIENT.tr(gameVersion, formatMb(clientSize)), true);
         ensureFileChecked(clientTask);
-        reporter.report(loadingStage, P_CLIENT, "Клиент " + gameVersion + " готов", true);
+        reporter.report(loadingStage, P_CLIENT, Text.INSTALL_DETAIL_CLIENT_DONE.tr(gameVersion), true);
 
         // 4. Библиотеки 1.21.1 (с учётом правил ОС и нативных классификаторов).
         Map<String, DownloadTask> libraryTasks = new LinkedHashMap<>();
@@ -371,46 +375,47 @@ public final class GameInstallService {
         for (DownloadTask task : libraries) {
             librariesBytes += Math.max(0, task.size);
         }
-        reporter.report(loadingStage, P_CLIENT, "Библиотеки Minecraft: " + libraries.size()
-                + (librariesBytes > 0 ? " (" + formatMb(librariesBytes) + ")" : ""), true);
+        reporter.report(loadingStage, P_CLIENT, Text.INSTALL_DETAIL_LIBS.tr(libraries.size(),
+                librariesBytes > 0 ? " (" + formatMb(librariesBytes) + ")" : ""), true);
         downloadSequential(libraries, librariesDir, loadingStage, P_CLIENT, P_LIBS - P_CLIENT,
-                "Библиотеки", reporter);
+                Text.INSTALL_DETAIL_LIBS_PREFIX.tr(), reporter);
 
         // 5. Индекс ресурсов, конфиг логирования и объекты assets/objects.
         JsonObject assetIndex = objectOrNull(versionJson, "assetIndex");
         if (assetIndex == null || string(assetIndex, "id").isBlank() || string(assetIndex, "url").isBlank()) {
-            throw new LaunchException("В JSON версии " + gameVersion + " нет данных об индексе ресурсов");
+            throw new LaunchException(Text.INSTALL_ERR_NO_ASSET_INDEX.tr(gameVersion));
         }
         String assetIndexId = string(assetIndex, "id");
         String safeIndexId = normalizeFileName(assetIndexId, "assetIndex");
-        reporter.report(loadingStage, P_LIBS, "Скачиваем индекс ресурсов " + assetIndexId, true);
+        reporter.report(loadingStage, P_LIBS, Text.INSTALL_DETAIL_ASSET_INDEX.tr(assetIndexId), true);
         byte[] assetIndexBytes = fetchBytes(string(assetIndex, "url"), string(assetIndex, "sha1"),
                 MAX_JSON_BYTES, "assets/indexes/" + assetIndexId + ".json");
         JsonObject assetIndexJson = parseJsonObject(assetIndexBytes, "assets/indexes/" + assetIndexId + ".json");
         try {
             writeAtomically(assetsDir.resolve("indexes").resolve(safeIndexId + ".json"), assetIndexBytes);
         } catch (IOException e) {
-            throw new LaunchException("Не удалось сохранить индекс ресурсов: " + e.getMessage(), e);
+            throw new LaunchException(Text.INSTALL_ERR_SAVE_ASSET_INDEX.tr(e.getMessage()), e);
         }
         downloadLoggingConfig(versionJson, assetsDir, reporter);
         double assetsStart = Math.min(P_ASSETS - 0.01, P_INDEX + 0.005);
-        reporter.report(loadingStage, assetsStart, "Ресурсы Minecraft: подготовка списка файлов", true);
+        reporter.report(loadingStage, assetsStart, Text.INSTALL_DETAIL_ASSETS_LIST.tr(), true);
         downloadAssetObjects(assetsDir, assetIndexJson, loadingStage, assetsStart, P_ASSETS - assetsStart, reporter);
 
         // 6. Установщик NeoForge для 1.21.1 + запуск --installClient.
-        String neoForgeStage = "Установка NeoForge " + sources.neoforgeVersion + "...";
-        reporter.report(neoForgeStage, P_ASSETS, "Скачиваем установщик NeoForge " + sources.neoforgeVersion, true);
+        String neoForgeStage = Text.INSTALL_STAGE_NEOFORGE.tr(sources.neoforgeVersion);
+        reporter.report(neoForgeStage, P_ASSETS, Text.INSTALL_DETAIL_NEOFORGE_DOWNLOAD.tr(sources.neoforgeVersion), true);
         Path installerJar = downloadNeoForgeInstaller();
-        reporter.report(neoForgeStage, P_NEOFORGE_DOWNLOAD, "Установщик NeoForge загружен", true);
+        reporter.report(neoForgeStage, P_NEOFORGE_DOWNLOAD, Text.INSTALL_DETAIL_NEOFORGE_LOADED.tr(), true);
         runNeoForgeInstaller(installerJar, neoForgeStage, P_NEOFORGE_DOWNLOAD, P_NEOFORGE_RUN, reporter);
 
         // 7. Итоговая проверка установленного.
-        reporter.report("Проверка установки...", 0.97, "Проверяем профиль NeoForge, библиотеки и ресурсы", true);
+        reporter.report(Text.INSTALL_STAGE_CHECK.tr(), 0.97, Text.INSTALL_DETAIL_CHECK.tr(), true);
         InstallStatus status = inspect(true);
         if (!status.installed()) {
-            throw new LaunchException("Установка завершена, но файлы версии неполные: " + status.missingSummary());
+            throw new LaunchException(Text.INSTALL_ERR_INCOMPLETE.tr(status.missingSummary()));
         }
-        reporter.report("Готово", 1.0, "Minecraft " + gameVersion + " и NeoForge " + sources.neoforgeVersion + " установлены", true);
+        reporter.report(Text.INSTALL_STAGE_DONE.tr(), 1.0,
+                Text.INSTALL_DONE.tr(gameVersion, sources.neoforgeVersion), true);
         AppLog.info("Установка завершена: Minecraft " + gameVersion + " + NeoForge " + sources.neoforgeVersion
                 + " (профиль " + status.profileId() + ")");
         return status;
@@ -571,7 +576,7 @@ public final class GameInstallService {
         String clean = normalizeRelativePath(rel);
         Path dest = librariesDir.resolve(clean).normalize();
         if (!dest.startsWith(librariesDir.normalize())) {
-            throw new LaunchException("Подозрительный путь библиотеки: " + rel);
+            throw new LaunchException(Text.INSTALL_ERR_BAD_LIB_PATH.tr(rel));
         }
         if (tasks.containsKey(clean)) {
             return;
@@ -598,11 +603,12 @@ public final class GameInstallService {
         if (id.isBlank() || url.isBlank()) {
             return;
         }
-        String safeId = normalizeFileName(id, "logging file");
+        String safeId = normalizeFileName(id, Text.INSTALL_WHAT_LOGGING_FILE.tr());
         long size = longValue(file, "size", -1);
-        DownloadTask task = new DownloadTask("конфиг логирования " + safeId, url,
+        DownloadTask task = new DownloadTask(Text.INSTALL_TASK_LOGGING_CONFIG.tr(safeId), url,
                 assetsDir.resolve("log_configs").resolve(safeId), string(file, "sha1"), size, maxBytesFor(size));
-        reporter.report("Загрузка Minecraft " + sources.gameVersion + "...", P_INDEX, "Конфиг логирования " + safeId, true);
+        reporter.report(Text.INSTALL_STAGE_LOADING.tr(sources.gameVersion), P_INDEX,
+                Text.INSTALL_DETAIL_LOGGING_CONFIG.tr(safeId), true);
         ensureFileChecked(task);
     }
 
@@ -620,7 +626,7 @@ public final class GameInstallService {
         } catch (IOException e) {
             AppLog.warn("Не удалось получить SHA-1 установщика NeoForge: " + e.getMessage());
         }
-        DownloadTask task = new DownloadTask("установщик NeoForge " + sources.neoforgeVersion,
+        DownloadTask task = new DownloadTask(Text.INSTALL_TASK_NEOFORGE_INSTALLER.tr(sources.neoforgeVersion),
                 sources.neoforgeInstallerUrl, dest, sha1, -1, MAX_FILE_BYTES);
         ensureFileChecked(task);
         return dest;
@@ -630,8 +636,7 @@ public final class GameInstallService {
                                       ProgressReporter reporter) throws LaunchException {
         Path javaExecutable = paths.findJavaExecutable();
         if (!Files.isRegularFile(javaExecutable)) {
-            throw new LaunchException("Не найден исполняемый файл Java для запуска установщика NeoForge: "
-                    + javaExecutable + ". Установите Java 21 или добавьте папку runtime с java.exe рядом с лаунчером.");
+            throw new LaunchException(Text.INSTALL_ERR_NO_JAVA_INSTALLER.tr(javaExecutable));
         }
         Path gameDir = paths.gameDir();
         Path launcherProfiles = gameDir.resolve("launcher_profiles.json");
@@ -642,7 +647,7 @@ public final class GameInstallService {
                 Files.writeString(launcherProfiles, "{\n  \"profiles\": {}\n}\n", StandardCharsets.UTF_8);
             }
         } catch (IOException e) {
-            throw new LaunchException("Не удалось подготовить папку для установщика NeoForge: " + e.getMessage(), e);
+            throw new LaunchException(Text.INSTALL_ERR_PREPARE_NEOFORGE_DIR.tr(e.getMessage()), e);
         }
         Path installerLog = paths.logsDir().resolve("neoforge-install.log");
         List<String> command = List.of(javaExecutable.toString(), "-Djava.awt.headless=true", "-jar",
@@ -654,9 +659,9 @@ public final class GameInstallService {
             builder.redirectErrorStream(true);
             process = builder.start();
         } catch (IOException e) {
-            throw new LaunchException("Не удалось запустить установщик NeoForge: " + e.getMessage(), e);
+            throw new LaunchException(Text.INSTALL_ERR_START_NEOFORGE.tr(e.getMessage()), e);
         }
-        reporter.report(stage, base + 0.01, "Установщик NeoForge запущен", true);
+        reporter.report(stage, base + 0.01, Text.INSTALL_DETAIL_NEOFORGE_STARTED.tr(), true);
 
         List<String> logBuffer = new ArrayList<>();
         List<String> tail = new ArrayList<>();
@@ -664,7 +669,7 @@ public final class GameInstallService {
         final double runEnd = base + span - 0.02;
         Thread reader = new Thread(() -> {
             double progress = runStart;
-            String detail = "Установщик NeoForge работает...";
+            String detail = Text.INSTALL_DETAIL_NEOFORGE_WORKING.tr();
             int lineCount = 0;
             try (BufferedReader br = new BufferedReader(
                     new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
@@ -702,12 +707,11 @@ public final class GameInstallService {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             process.destroyForcibly();
-            throw new LaunchException("Установка NeoForge прервана");
+            throw new LaunchException(Text.INSTALL_ERR_NEOFORGE_ABORTED.tr());
         }
         if (!finished) {
             process.destroyForcibly();
-            throw new LaunchException("Установщик NeoForge не завершился за " + INSTALLER_TIMEOUT_MINUTES
-                    + " минут. Подробности в " + installerLog);
+            throw new LaunchException(Text.INSTALL_ERR_NEOFORGE_TIMEOUT.tr(INSTALLER_TIMEOUT_MINUTES, installerLog));
         }
         int exitCode = process.exitValue();
         try {
@@ -717,8 +721,7 @@ public final class GameInstallService {
         }
         AppLog.info("Установщик NeoForge завершился с кодом " + exitCode + ", лог: " + installerLog);
         if (exitCode != 0) {
-            throw new LaunchException("Установщик NeoForge завершился с кодом " + exitCode
-                    + lastLinesSuffix(tail) + ". Подробности в " + installerLog);
+            throw new LaunchException(Text.INSTALL_ERR_NEOFORGE_EXIT.tr(exitCode, lastLinesSuffix(tail), installerLog));
         }
     }
 
@@ -731,16 +734,16 @@ public final class GameInstallService {
             String url = trimmed.substring("Downloading library from ".length()).trim();
             int slash = url.lastIndexOf('/');
             String name = slash >= 0 ? url.substring(slash + 1) : url;
-            return "Загрузка библиотеки NeoForge: " + name;
+            return Text.INSTALL_DETAIL_NEOFORGE_LIB.tr(name);
         }
         if (trimmed.startsWith("Extracting json")) {
-            return "Подготовка файлов NeoForge...";
+            return Text.INSTALL_DETAIL_NEOFORGE_PREPARE.tr();
         }
         if (trimmed.startsWith("Processor:") || trimmed.startsWith("Applying:")) {
-            return "Применение патчей NeoForge...";
+            return Text.INSTALL_DETAIL_NEOFORGE_PATCH.tr();
         }
         if (trimmed.startsWith("Done:") || trimmed.startsWith("Successfully")) {
-            return "Завершение установки NeoForge...";
+            return Text.INSTALL_DETAIL_NEOFORGE_FINISH.tr();
         }
         return null;
     }
@@ -793,7 +796,7 @@ public final class GameInstallService {
             done++;
             doneBytes += Math.max(1, task.size);
             double p = base + span * ((double) doneBytes / Math.max(1, totalBytes));
-            String detail = detailPrefix + ": " + done + " из " + tasks.size()
+            String detail = Text.INSTALL_DETAIL_PROGRESS.tr(detailPrefix, done, tasks.size())
                     + (totalBytes > 0 ? "  ·  " + formatMb(doneBytes) + " / " + formatMb(totalBytes) : "");
             reporter.report(stage, p, detail, false);
         }
@@ -803,7 +806,7 @@ public final class GameInstallService {
                                       double base, double span, ProgressReporter reporter) throws LaunchException {
         JsonObject objects = objectOrNull(index, "objects");
         if (objects == null) {
-            throw new LaunchException("Индекс ресурсов Minecraft повреждён: отсутствует список objects");
+            throw new LaunchException(Text.INSTALL_ERR_BAD_ASSET_INDEX.tr());
         }
         Map<String, Long> unique = new LinkedHashMap<>();
         for (Map.Entry<String, JsonElement> e : objects.entrySet()) {
@@ -813,7 +816,7 @@ public final class GameInstallService {
             JsonObject obj = e.getValue().getAsJsonObject();
             String hash = string(obj, "hash").toLowerCase(Locale.ROOT);
             if (!Hashes.isValidSha1(hash)) {
-                throw new LaunchException("Индекс ресурсов Minecraft содержит некорректный хэш: " + hash);
+                throw new LaunchException(Text.INSTALL_ERR_BAD_HASH.tr(hash));
             }
             unique.putIfAbsent(hash, longValue(obj, "size", -1));
         }
@@ -841,7 +844,7 @@ public final class GameInstallService {
         final AtomicLong doneBytes = new AtomicLong();
         final AtomicReference<Throwable> firstError = new AtomicReference<>();
         final AtomicBoolean failed = new AtomicBoolean(false);
-        reporter.report(stage, base, "Ресурсы Minecraft: " + total + " файлов (" + formatMb(totalForProgress) + ")", true);
+        reporter.report(stage, base, Text.INSTALL_DETAIL_ASSETS_TOTAL.tr(total, formatMb(totalForProgress)), true);
 
         int workers = Math.max(1, Math.min(ASSET_THREADS, total));
         ExecutorService pool = Executors.newFixedThreadPool(workers, r -> {
@@ -863,8 +866,8 @@ public final class GameInstallService {
                     long done = doneBytes.addAndGet(Math.max(1, task.size));
                     int count = completed.incrementAndGet();
                     double p = base + span * Math.min(1.0, (double) done / totalForProgress);
-                    String detail = "Ресурсы Minecraft: " + count + " из " + total + "  ·  "
-                            + formatMb(done) + " / " + formatMb(totalForProgress);
+                    String detail = Text.INSTALL_DETAIL_PROGRESS.tr(Text.INSTALL_ASSETS_PREFIX.tr(), count, total)
+                            + "  ·  " + formatMb(done) + " / " + formatMb(totalForProgress);
                     reporter.report(stage, p, detail, false);
                 }
             });
@@ -887,7 +890,7 @@ public final class GameInstallService {
         }
         if (interrupted) {
             Thread.currentThread().interrupt();
-            throw new LaunchException("Установка прервана");
+            throw new LaunchException(Text.INSTALL_ERR_ABORTED.tr());
         }
         Throwable error = firstError.get();
         if (error != null) {
@@ -927,8 +930,9 @@ public final class GameInstallService {
                 }
             }
         }
-        String reason = last == null || last.getMessage() == null ? "неизвестная ошибка" : last.getMessage();
-        throw new IOException("Не удалось скачать " + task.label + ": " + reason, last);
+        String reason = last == null || last.getMessage() == null
+                ? Text.INSTALL_ERR_UNKNOWN.tr() : last.getMessage();
+        throw new IOException(Text.INSTALL_ERR_DOWNLOAD.tr(task.label, reason), last);
     }
 
     private static boolean matchesExisting(Path file, DownloadTask task) {
@@ -947,10 +951,10 @@ public final class GameInstallService {
 
     private void downloadOnce(DownloadTask task, Path part) throws IOException {
         if (task.url == null || task.url.isBlank()) {
-            throw new IOException("не задан адрес загрузки для " + task.label);
+            throw new IOException(Text.INSTALL_ERR_NO_URL.tr(task.label));
         }
         if (!Hashes.isValidSha1(task.sha1) && !task.sha1.isBlank()) {
-            throw new IOException("некорректная контрольная сумма для " + task.label);
+            throw new IOException(Text.INSTALL_ERR_BAD_TASK_SHA.tr(task.label));
         }
         Path dest = task.destination;
         if (dest.getParent() != null) {
@@ -960,13 +964,12 @@ public final class GameInstallService {
         network.downloadToFile(task.url, part, task.maxBytes, DOWNLOAD_TIMEOUT_SECONDS);
         long actualSize = Files.size(part);
         if (task.size > 0 && actualSize != task.size) {
-            throw new IOException("размер " + task.label + " не совпал: ожидалось " + task.size
-                    + " байт, получено " + actualSize);
+            throw new IOException(Text.INSTALL_ERR_SIZE_MISMATCH.tr(task.label, task.size, actualSize));
         }
         if (Hashes.isValidSha1(task.sha1)) {
             String actualSha1 = Hashes.sha1Hex(part);
             if (!task.sha1.equalsIgnoreCase(actualSha1)) {
-                throw new IOException("контрольная сумма SHA-1 не совпала для " + task.label);
+                throw new IOException(Text.INSTALL_ERR_SHA_MISMATCH.tr(task.label));
             }
         }
         moveAtomically(part, dest);
@@ -982,7 +985,7 @@ public final class GameInstallService {
             try {
                 byte[] bytes = network.getBytes(url, maxBytes, DOWNLOAD_TIMEOUT_SECONDS);
                 if (Hashes.isValidSha1(expectedSha1) && !Hashes.sha1Hex(bytes).equalsIgnoreCase(expectedSha1)) {
-                    throw new IOException("контрольная сумма SHA-1 не совпала для " + label);
+                    throw new IOException(Text.INSTALL_ERR_SHA_MISMATCH.tr(label));
                 }
                 return bytes;
             } catch (IOException e) {
@@ -994,19 +997,20 @@ public final class GameInstallService {
                 }
             }
         }
-        String reason = last == null || last.getMessage() == null ? "неизвестная ошибка" : last.getMessage();
-        throw new LaunchException("Не удалось скачать " + label + ": " + reason, last);
+        String reason = last == null || last.getMessage() == null
+                ? Text.INSTALL_ERR_UNKNOWN.tr() : last.getMessage();
+        throw new LaunchException(Text.INSTALL_ERR_DOWNLOAD.tr(label, reason), last);
     }
 
     private static JsonObject parseJsonObject(byte[] bytes, String label) throws LaunchException {
         try {
             JsonElement parsed = JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8));
             if (!parsed.isJsonObject()) {
-                throw new LaunchException("Файл " + label + " не является JSON-объектом");
+                throw new LaunchException(Text.INSTALL_ERR_NOT_JSON.tr(label));
             }
             return parsed.getAsJsonObject();
         } catch (JsonParseException e) {
-            throw new LaunchException("Некорректный JSON в " + label + ": " + e.getMessage(), e);
+            throw new LaunchException(Text.INSTALL_ERR_BAD_JSON.tr(label, e.getMessage()), e);
         }
     }
 
@@ -1139,16 +1143,16 @@ public final class GameInstallService {
 
     private static String normalizeRelativePath(String raw) throws LaunchException {
         if (raw == null) {
-            throw new LaunchException("Пустой путь библиотеки");
+            throw new LaunchException(Text.INSTALL_ERR_EMPTY_LIB_PATH.tr());
         }
         String value = raw.trim().replace('\\', '/');
         if (value.isEmpty() || value.startsWith("/") || value.contains(":") || value.indexOf('\0') >= 0) {
-            throw new LaunchException("Недопустимый путь библиотеки: " + raw);
+            throw new LaunchException(Text.INSTALL_ERR_INVALID_LIB_PATH.tr(raw));
         }
         StringBuilder sb = new StringBuilder();
         for (String part : value.split("/")) {
             if (part.isEmpty() || part.equals(".") || part.equals("..")) {
-                throw new LaunchException("Недопустимый путь библиотеки: " + raw);
+                throw new LaunchException(Text.INSTALL_ERR_INVALID_LIB_PATH.tr(raw));
             }
             if (!sb.isEmpty()) {
                 sb.append('/');
@@ -1160,12 +1164,12 @@ public final class GameInstallService {
 
     private static String normalizeFileName(String raw, String what) throws LaunchException {
         if (raw == null) {
-            throw new LaunchException("Пустое имя для " + what);
+            throw new LaunchException(Text.INSTALL_ERR_EMPTY_NAME.tr(what));
         }
         String value = raw.trim();
         if (value.isEmpty() || value.contains("/") || value.contains("\\") || value.contains("..")
                 || value.contains(":") || value.indexOf('\0') >= 0) {
-            throw new LaunchException("Недопустимое имя для " + what + ": " + raw);
+            throw new LaunchException(Text.INSTALL_ERR_INVALID_NAME.tr(what, raw));
         }
         return value;
     }
@@ -1179,11 +1183,11 @@ public final class GameInstallService {
 
     private static String formatMb(long bytes) {
         if (bytes <= 0) {
-            return "0 МБ";
+            return "0 " + Text.UNIT_MB.tr();
         }
         if (bytes < 1024L * 1024) {
-            return String.format(Locale.ROOT, "%.0f КБ", bytes / 1024.0);
+            return String.format(Locale.ROOT, "%.0f %s", bytes / 1024.0, Text.UNIT_KB.tr());
         }
-        return String.format(Locale.ROOT, "%.1f МБ", bytes / (1024.0 * 1024.0));
+        return String.format(Locale.ROOT, "%.1f %s", bytes / (1024.0 * 1024.0), Text.UNIT_MB.tr());
     }
 }

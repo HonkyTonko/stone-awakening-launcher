@@ -1,5 +1,6 @@
 package com.stoneawakening.launcher.ui;
 
+import com.stoneawakening.launcher.i18n.Text;
 import com.stoneawakening.launcher.model.Account;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -45,7 +46,7 @@ public final class AccountPopup extends Pane {
         metaLabel.setTextFill(Theme.MUTED);
         metaLabel.relocate(24, 52);
 
-        Button profile = new Button("Скины и профиль");
+        Button profile = new Button(Text.POPUP_PROFILE.tr());
         profile.getStyleClass().add("ui-button-secondary");
         profile.setFont(Theme.font(Theme.Weight.BOLD, 15));
         profile.setTextFill(Theme.DARK_GREEN);
@@ -61,7 +62,7 @@ public final class AccountPopup extends Pane {
             }
         });
 
-        Button logout = new Button("Выйти");
+        Button logout = new Button(Text.POPUP_LOGOUT.tr());
         logout.getStyleClass().add("ui-button-danger");
         logout.setFont(Theme.font(Theme.Weight.BOLD, 15));
         logout.setTextFill(Color.web("#9B3326"));
@@ -91,10 +92,10 @@ public final class AccountPopup extends Pane {
         }
         nameLabel.setText(account.username());
         metaLabel.setText(account.offline()
-                ? "Оффлайн-режим  ·  локальный Yggdrasil"
+                ? Text.POPUP_OFFLINE.tr()
                 : (account.login() == null || account.login().isBlank()
                         || account.login().equalsIgnoreCase(account.username())
-                        ? "Онлайн-аккаунт  ·  Stone Awakening"
+                        ? Text.POPUP_ONLINE.tr()
                         : account.login() + "  ·  Stone Awakening"));
         setOpacity(0);
         setTranslateY(-10);

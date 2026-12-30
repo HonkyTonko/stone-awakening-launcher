@@ -1,5 +1,7 @@
 package com.stoneawakening.launcher.model;
 
+import com.stoneawakening.launcher.i18n.Text;
+
 import java.nio.file.Path;
 
 /**
@@ -29,7 +31,7 @@ public record ModInfo(
     public String metaLine() {
         StringBuilder sb = new StringBuilder();
         if (version != null && !version.isBlank()) {
-            sb.append("Версия ").append(version);
+            sb.append(Text.MOD_META_VERSION.tr(version));
         }
         if (!sb.isEmpty()) {
             sb.append("  ·  ");

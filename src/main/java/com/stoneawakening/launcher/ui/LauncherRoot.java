@@ -2,6 +2,8 @@ package com.stoneawakening.launcher.ui;
 
 import com.stoneawakening.launcher.AppConfig;
 import com.stoneawakening.launcher.LauncherContext;
+import com.stoneawakening.launcher.i18n.L10n;
+import com.stoneawakening.launcher.i18n.Text;
 import com.stoneawakening.launcher.model.Account;
 import com.stoneawakening.launcher.model.AuthResult;
 import com.stoneawakening.launcher.model.LaunchException;
@@ -87,15 +89,15 @@ public final class LauncherRoot extends Region {
     private final Rectangle overlayClip = new Rectangle();
     private final Rectangle windowBorder;
 
-    // Экраны и элементы
-    private final HomeView homeView;
-    private final ModsView modsView;
-    private final SettingsView settingsView;
-    private final SkinsView skinsView;
-    private final Sidebar sidebar;
-    private final AccountHeader accountHeader;
-    private final WindowControls windowControls;
-    private final AccountPopup accountPopup;
+    // Экраны и элементы (пересоздаются при смене языка интерфейса)
+    private HomeView homeView;
+    private ModsView modsView;
+    private SettingsView settingsView;
+    private SkinsView skinsView;
+    private Sidebar sidebar;
+    private AccountHeader accountHeader;
+    private WindowControls windowControls;
+    private AccountPopup accountPopup;
     private final ModalLayer modalLayer;
     private final StackPane toastBox;
     private final Label toastLabel;
@@ -159,56 +161,10 @@ public final class LauncherRoot extends Region {
         bgLayer.setClip(bgClip);
 
         // ---------- Экраны ----------
-        // Клик по карточке сборки (в том числе по стрелке) открывает вкладку «Настройки».
-        homeView = new HomeView(() -> showView(View.SETTINGS), new LoginPanel.Listener() {
-            @Override
-            public void onLogin(String login, String password, boolean remember) {
-                submitOnlineLogin(login, password, remember);
-            }
-
-            @Override
-            public void onRegister() {
-                openRegistrationPage();
-            }
-        });
-        modsView = new ModsView(this, ctx);
-        settingsView = new SettingsView(this, ctx);
-        skinsView = new SkinsView(this, ctx);
-        modsView.setVisible(false);
-        settingsView.setVisible(false);
-        skinsView.setVisible(false);
-
-        accountHeader = new AccountHeader(ctx.paths.cachedSkinFile(), ctx.paths.cachedHeadFile());
-        accountHeader.setOnClick(this::toggleAccountPopup);
-
-        sidebar = new Sidebar(
-                () -> showView(View.HOME),
-                () -> showView(View.MODS),
-                () -> showView(View.SKINS),
-                this::openGameFolder,
-                () -> showView(View.SETTINGS),
-                () -> openUrl(AppConfig.DISCORD_URL, "Discord"),
-                () -> openUrl(AppConfig.TELEGRAM_URL, "Telegram"));
-
-        homeView.playButton().setOnPlay(this::handlePlay);
-        homeView.playButton().setOnStop(this::handleStop);
-        // Быстрая стартовая проверка: без установленной версии кнопка показывает «Установить».
-        installStatus = safeInspect(false);
-        applyPlayMode();
-
-        windowControls = new WindowControls(
-                () -> stage.setIconified(true),
-                this::toggleMaximize,
-                this::closeApplication);
-
-        accountPopup = new AccountPopup(() -> showView(View.SKINS), this::handleLogout);
-
         designLayer.setPrefSize(DW, DH);
         designLayer.setMinSize(DW, DH);
         designLayer.setMaxSize(DW, DH);
         designLayer.setPickOnBounds(false);
-        designLayer.getChildren().addAll(homeView, modsView, settingsView, skinsView,
-                accountHeader, sidebar, windowControls, accountPopup);
 
         contentGroup.getChildren().add(designLayer);
         contentClip.setArcWidth(42);
@@ -270,6 +226,140 @@ public final class LauncherRoot extends Region {
                 toastBox.setVisible(false);
             }
         });
+
+        // Быстрая стартовая проверка: без установленной версии кнопка показывает «Установить».
+        installStatus = safeInspect(false);
+        buildUi();
+    }
+
+    /**
+     * Создаёт (или пересоздаёт после смены языка) экраны, сайдбар и элементы окна,
+     * сохраняя текущую вкладку, аккаунт, состояние входа и запуска игры.
+     */
+    private void buildUi() {
+        LoginPanel.Snapshot loginSnapshot = homeView == null ? null : homeView.loginPanel().snapshot();
+        PlaySnapshot playSnapshot = null;
+        if (homeView != null) {
+            PlayButton oldPlay = homeView.playButton();
+            playSnapshot = new PlaySnapshot(oldPlay.idleMode(), oldPlay.isBusy(), oldPlay.isStopping(),
+                    oldPlay.isRunning(), oldPlay.stageText(), oldPlay.detailText(), oldPlay.currentProgress());
+        }
+
+        designLayer.getChildren().clear();
+
+        // Клик по карточке сборки (в том числе по стрелке) открывает вкладку «Настройки».
+        homeView = new HomeView(() -> showView(View.SETTINGS), new LoginPanel.Listener() {
+            @Override
+            public void onLogin(String login, String password, boolean remember) {
+                submitOnlineLogin(login, password, remember);
+            }
+
+            @Override
+            public void onRegister() {
+                openRegistrationPage();
+            }
+        });
+        modsView = new ModsView(this, ctx);
+        settingsView = new SettingsView(this, ctx);
+        skinsView = new SkinsView(this, ctx);
+
+        accountHeader = new AccountHeader(ctx.paths.cachedSkinFile(), ctx.paths.cachedHeadFile());
+        accountHeader.setOnClick(this::toggleAccountPopup);
+
+        sidebar = new Sidebar(
+                () -> showView(View.HOME),
+                () -> showView(View.MODS),
+                () -> showView(View.SKINS),
+                this::openGameFolder,
+                () -> showView(View.SETTINGS),
+                () -> openUrl(AppConfig.DISCORD_URL, "Discord"),
+                () -> openUrl(AppConfig.TELEGRAM_URL, "Telegram"));
+
+        homeView.playButton().setOnPlay(this::handlePlay);
+        homeView.playButton().setOnStop(this::handleStop);
+
+        windowControls = new WindowControls(
+                () -> stage.setIconified(true),
+                this::toggleMaximize,
+                this::closeApplication);
+
+        accountPopup = new AccountPopup(() -> showView(View.SKINS), this::handleLogout);
+
+        designLayer.getChildren().addAll(homeView, modsView, settingsView, skinsView,
+                accountHeader, sidebar, windowControls, accountPopup);
+
+        if (account != null) {
+            accountHeader.setAccount(account);
+            homeView.setAuthenticated(true, false);
+            homeView.loginPanel().clearMessage();
+            skinsView.refresh(account);
+        } else {
+            homeView.setAuthenticated(false, false);
+            if (loginSnapshot != null) {
+                homeView.loginPanel().restore(loginSnapshot);
+            }
+        }
+
+        if (playSnapshot != null) {
+            restorePlayState(playSnapshot);
+        } else {
+            applyPlayMode();
+        }
+
+        for (View v : View.values()) {
+            viewNode(v).setVisible(v == currentView);
+        }
+        switch (currentView) {
+            case HOME -> sidebar.setActive(Sidebar.Item.HOME);
+            case MODS -> sidebar.setActive(Sidebar.Item.MODS);
+            case SKINS -> sidebar.setActive(Sidebar.Item.SKINS);
+            case SETTINGS -> sidebar.setActive(Sidebar.Item.SETTINGS);
+        }
+        if (currentView == View.MODS) {
+            modsView.refresh();
+        } else if (currentView == View.SETTINGS) {
+            settingsView.refreshFromSettings();
+        } else if (currentView == View.SKINS && account != null) {
+            skinsView.refresh(account);
+        }
+
+        // Заставляем layoutChildren заново применить высоту макета к новым экранам.
+        lastDesignHeight = -1;
+        requestLayout();
+    }
+
+    private void restorePlayState(PlaySnapshot snapshot) {
+        PlayButton button = homeView.playButton();
+        button.setIdleMode(snapshot.idleMode());
+        if (snapshot.running()) {
+            button.setRunning();
+        } else if (snapshot.stopping()) {
+            button.setStopping();
+        } else if (snapshot.busy()) {
+            button.setBusy(snapshot.stage(), snapshot.progress(), snapshot.detail());
+        } else {
+            button.setIdle();
+            applyPlayMode();
+        }
+    }
+
+    private record PlaySnapshot(PlayButton.IdleMode idleMode, boolean busy, boolean stopping,
+                                boolean running, String stage, String detail, double progress) {
+    }
+
+    /** Переключает язык интерфейса и сразу перестраивает все экраны без потери состояния. */
+    public void changeLanguage(String language) {
+        String normalized = L10n.normalizeLanguage(language);
+        if (normalized.equals(L10n.languageCode())
+                && normalized.equals(ctx.settings().getLanguage())) {
+            return;
+        }
+        ctx.settings().setLanguage(normalized);
+        ctx.settingsService.save();
+        L10n.setLanguage(normalized);
+        buildUi();
+        String name = L10n.isEnglish() ? Text.LANGUAGE_EN.tr() : Text.LANGUAGE_RU.tr();
+        showToast(Text.LANGUAGE_CHANGED.tr(name));
     }
 
     // ------------------------------------------------------------------
@@ -625,11 +715,11 @@ public final class LauncherRoot extends Region {
     private void closeApplication() {
         if (gameRunning) {
             stage.setIconified(true);
-            showToast("Игра ещё работает — лаунчер свёрнут. Закройте игру, чтобы выйти из лаунчера.");
+            showToast(Text.TOAST_GAME_RUNNING_CLOSE.tr());
             return;
         }
         if (busy) {
-            showToast("Идёт установка или запуск — дождитесь завершения, чтобы закрыть лаунчер.");
+            showToast(Text.TOAST_BUSY_CLOSE.tr());
             return;
         }
         persistWindowSize();
@@ -683,10 +773,10 @@ public final class LauncherRoot extends Region {
                     applyAuthenticated(check.account(), false);
                 }
             } else if (check.networkError()) {
-                showToast("Не удалось проверить сессию: " + check.message());
+                showToast(Text.SESSION_CHECK_FAILED.tr(check.message()));
             } else {
                 forceLogout(check.message());
-                showToast("Сессия истекла — войдите снова");
+                showToast(Text.SESSION_EXPIRED.tr());
             }
         });
     }
@@ -795,20 +885,21 @@ public final class LauncherRoot extends Region {
             return;
         }
         if (AppConfig.isWorkerPlaceholder(AppConfig.workerApiUrl())) {
-            panel.showError("Сервер авторизации не настроен (WORKER_API_URL). Укажите адрес API.");
+            panel.showError(Text.AUTH_NOT_CONFIGURED.tr());
             return;
         }
         panel.clearMessage();
-        panel.setLoading(true, "Проверяем логин и пароль...");
+        panel.setLoading(true, Text.LOGIN_LOADING.tr());
         Thread t = new Thread(() -> {
             AuthResult result = ctx.accountService.loginOnline(login, password, remember);
             Platform.runLater(() -> {
-                panel.setLoading(false, null);
+                LoginPanel currentPanel = homeView.loginPanel();
+                currentPanel.setLoading(false, null);
                 if (result.success()) {
-                    panel.clearMessage();
+                    currentPanel.clearMessage();
                     applyAuthenticated(result.account(), true);
                 } else {
-                    panel.showError(result.message());
+                    currentPanel.showError(result.message());
                 }
             });
         }, "stoneawakening-login");
@@ -824,7 +915,7 @@ public final class LauncherRoot extends Region {
         accountPopup.setVisible(false);
         skinsView.refresh(acc);
         if (announce) {
-            showToast("Вход выполнен: " + acc.username());
+            showToast(Text.TOAST_LOGIN_SUCCESS.tr(acc.username()));
         }
         requestLayout();
     }
@@ -848,11 +939,11 @@ public final class LauncherRoot extends Region {
     /** Выход из аккаунта (кнопка «Выйти» в меню профиля). */
     public void handleLogout() {
         if (busy || gameRunning) {
-            showToast("Нельзя выйти из аккаунта во время запуска или игры");
+            showToast(Text.TOAST_CANNOT_LOGOUT_BUSY.tr());
             return;
         }
         forceLogout(null);
-        showToast("Вы вышли из аккаунта");
+        showToast(Text.TOAST_LOGGED_OUT.tr());
     }
 
     // ------------------------------------------------------------------
@@ -880,7 +971,7 @@ public final class LauncherRoot extends Region {
         busy = true;
         pendingLaunchWarning = null;
         pendingSyncSummary = null;
-        homeView.playButton().setBusy("Проверка обновлений...", 0.05, "Загружаем manifest.json");
+        homeView.playButton().setBusy(Text.PLAY_STAGE_UPDATES.tr(), 0.05, Text.PLAY_DETAIL_MANIFEST.tr());
         modsView.refresh();
 
         Thread t = new Thread(() -> runLaunchSequence(current), "stoneawakening-launch");
@@ -899,8 +990,8 @@ public final class LauncherRoot extends Region {
             return;
         }
         busy = true;
-        homeView.playButton().setBusy("Установка Minecraft " + AppConfig.GAME_VERSION + "...", 0.01,
-                "Подготовка к загрузке");
+        homeView.playButton().setBusy(Text.BUSY_INSTALL_MINECRAFT.tr(AppConfig.GAME_VERSION), 0.01,
+                Text.BUSY_PREPARING_DOWNLOAD.tr());
         modsView.refresh();
         Thread t = new Thread(this::runInstallSequence, "stoneawakening-install");
         t.setDaemon(true);
@@ -914,17 +1005,16 @@ public final class LauncherRoot extends Region {
             Platform.runLater(() -> {
                 installStatus = status;
                 finishBusy();
-                showToast("Minecraft " + AppConfig.GAME_VERSION + " и NeoForge " + AppConfig.NEOFORGE_VERSION
-                        + " установлены — можно играть");
+                showToast(Text.TOAST_INSTALL_DONE.tr(AppConfig.GAME_VERSION, AppConfig.NEOFORGE_VERSION));
             });
         } catch (LaunchException e) {
             AppLog.error("Не удалось установить Minecraft и NeoForge", e);
-            final String message = e.getMessage() == null ? "Неизвестная ошибка установки." : e.getMessage();
+            final String message = e.getMessage() == null ? Text.ERROR_UNKNOWN_INSTALL.tr() : e.getMessage();
             Platform.runLater(() -> {
                 finishBusy();
-                showCrashReport("Не удалось установить версию",
-                        "Minecraft " + AppConfig.GAME_VERSION + " + NeoForge " + AppConfig.NEOFORGE_VERSION
-                                + "  ·  установка прервана", message, e);
+                showCrashReport(Text.CRASH_INSTALL_TITLE.tr(),
+                        Text.CRASH_INSTALL_ABORTED.tr(AppConfig.GAME_VERSION, AppConfig.NEOFORGE_VERSION),
+                        message, e);
                 refreshInstallStatusAsync();
             });
         } catch (Throwable error) {
@@ -932,9 +1022,9 @@ public final class LauncherRoot extends Region {
             final String message = String.valueOf(error.getMessage());
             Platform.runLater(() -> {
                 finishBusy();
-                showCrashReport("Не удалось установить версию",
-                        "Minecraft " + AppConfig.GAME_VERSION + " + NeoForge " + AppConfig.NEOFORGE_VERSION
-                                + "  ·  непредвиденная ошибка", message, error);
+                showCrashReport(Text.CRASH_INSTALL_TITLE.tr(),
+                        Text.CRASH_INSTALL_UNEXPECTED.tr(AppConfig.GAME_VERSION, AppConfig.NEOFORGE_VERSION),
+                        message, error);
                 refreshInstallStatusAsync();
             });
         }
@@ -943,7 +1033,7 @@ public final class LauncherRoot extends Region {
     /** Окно Crash Report с сообщением об ошибке и трассировкой (до 100 строк). */
     private void showCrashReport(String title, String subtitle, String message, Throwable error) {
         List<String> lines = new ArrayList<>();
-        lines.add(message == null || message.isBlank() ? "Неизвестная ошибка." : message);
+        lines.add(message == null || message.isBlank() ? Text.ERROR_UNKNOWN.tr() : message);
         lines.add("");
         if (error != null) {
             for (String line : AppLog.stackTrace(error).split("\\R")) {
@@ -960,11 +1050,11 @@ public final class LauncherRoot extends Region {
         // 1. Манифест и проверка обновления лаунчера
         Manifest manifest = null;
         try {
-            fxBusy("Проверка обновлений...", 0.08, "Загружаем manifest.json");
+            fxBusy(Text.PLAY_STAGE_UPDATES.tr(), 0.08, Text.PLAY_DETAIL_MANIFEST.tr());
             manifest = ctx.manifestService.fetchManifest();
         } catch (Exception e) {
             AppLog.warn("Не удалось получить manifest.json: " + e.getMessage());
-            pendingLaunchWarning = "Не удалось проверить обновления — запуск с текущими файлами.";
+            pendingLaunchWarning = Text.LAUNCH_WARNING_MANIFEST.tr();
         }
         if (manifest != null) {
             boolean available = ctx.manifestService.isUpdateAvailable(manifest);
@@ -981,18 +1071,18 @@ public final class LauncherRoot extends Region {
             }
             // 2. Синхронизация серверных модов и конфигов по белому списку
             try {
-                fxBusy("Синхронизация модов и конфигов...", 0.14, "Сверяем белый список файлов");
+                fxBusy(Text.FX_SYNC_MODS.tr(), 0.14, Text.FX_SYNC_CHECKING.tr());
                 SyncResult result = ctx.fileSyncService.sync(manifest, (done, total, path) -> {
                     double fraction = total <= 0 ? 1.0 : (double) done / (double) total;
                     String detail;
                     if (total <= 0) {
-                        detail = "Серверных файлов нет";
+                        detail = Text.FX_NO_SERVER_FILES.tr();
                     } else if (path == null || path.isBlank()) {
-                        detail = done + " из " + total;
+                        detail = Text.FX_PROGRESS_OF.tr(done, total);
                     } else {
                         detail = path + "  (" + done + "/" + total + ")";
                     }
-                    fxBusy("Синхронизация модов и конфигов...", 0.14 + 0.58 * fraction, detail);
+                    fxBusy(Text.FX_SYNC_MODS.tr(), 0.14 + 0.58 * fraction, detail);
                 });
                 AppLog.info("Синхронизация файлов: " + result.summary());
                 if (result.hasFailures()) {
@@ -1001,16 +1091,14 @@ public final class LauncherRoot extends Region {
                     Platform.runLater(() -> {
                         finishBusy();
                         modalLayer.showSyncError(
-                                "Не удалось скачать или обновить часть серверных файлов ("
-                                        + errors.size() + "). Запуск отменён, чтобы игра не стартовала "
-                                        + "с неполным набором модов и конфигов.",
+                                Text.SYNC_FAILED_MESSAGE.tr(errors.size()),
                                 errors, this::handlePlay);
                     });
                     return;
                 }
                 if (result.getDownloaded() > 0 || result.getUpdated() > 0 || result.getRemoved() > 0) {
-                    pendingSyncSummary = "Серверные файлы обновлены: загружено " + result.getDownloaded()
-                            + ", обновлено " + result.getUpdated() + ", удалено " + result.getRemoved();
+                    pendingSyncSummary = Text.TOAST_SYNC_SUMMARY.tr(result.getDownloaded(),
+                            result.getUpdated(), result.getRemoved());
                     Platform.runLater(() -> {
                         modsView.refresh();
                         skinsView.refreshIfVisible(current);
@@ -1018,11 +1106,11 @@ public final class LauncherRoot extends Region {
                 }
             } catch (Exception e) {
                 AppLog.error("Ошибка синхронизации файлов", e);
-                final String message = e.getMessage() == null ? "Неизвестная ошибка" : e.getMessage();
+                final String message = e.getMessage() == null ? Text.ERROR_UNKNOWN.tr() : e.getMessage();
                 pendingLaunchWarning = null;
                 Platform.runLater(() -> {
                     finishBusy();
-                    modalLayer.showSyncError("Ошибка синхронизации серверных файлов: " + message,
+                    modalLayer.showSyncError(Text.SYNC_ERROR_PREFIX.tr(message),
                             List.of(), this::handlePlay);
                 });
                 return;
@@ -1030,7 +1118,7 @@ public final class LauncherRoot extends Region {
         }
 
         // 3. Подготовка и запуск процесса игры
-        fxBusy("Запуск игры...", 0.8, "Подготовка Java 21 и профиля " + AppConfig.TARGET_PROFILE_ID);
+        fxBusy(Text.FX_LAUNCH_GAME.tr(), 0.8, Text.FX_PREPARING_JAVA.tr(AppConfig.TARGET_PROFILE_ID));
         try {
             LaunchHandle handle = ctx.launchService.launch(current, ctx.settings(), line -> {
                 // Вывод игры читается фоновым потоком и пишется в logs/launcher-game.log.
@@ -1046,9 +1134,9 @@ public final class LauncherRoot extends Region {
                     showToast(pendingLaunchWarning);
                     pendingLaunchWarning = null;
                 } else if (pendingSyncSummary != null) {
-                    showToast(pendingSyncSummary + "  ·  Minecraft запущен  ·  PID " + handle.pid());
+                    showToast(Text.TOAST_LAUNCHED_SYNC.tr(pendingSyncSummary, handle.pid()));
                 } else {
-                    showToast("Minecraft запущен  ·  PID " + handle.pid());
+                    showToast(Text.TOAST_LAUNCHED.tr(handle.pid()));
                 }
                 pendingSyncSummary = null;
                 attachExitHandler(handle);
@@ -1057,11 +1145,11 @@ public final class LauncherRoot extends Region {
             AppLog.error("Не удалось запустить игру", e);
             pendingLaunchWarning = null;
             pendingSyncSummary = null;
-            final String message = e.getMessage() == null ? "Неизвестная ошибка запуска." : e.getMessage();
+            final String message = e.getMessage() == null ? Text.ERROR_UNKNOWN_LAUNCH.tr() : e.getMessage();
             Platform.runLater(() -> {
                 finishBusy();
-                showCrashReport("Не удалось запустить игру",
-                        "Профиль " + AppConfig.TARGET_PROFILE_ID + "  ·  лаунчер не смог подготовить запуск",
+                showCrashReport(Text.CRASH_LAUNCH_TITLE.tr(),
+                        Text.CRASH_LAUNCH_SUBTITLE.tr(AppConfig.TARGET_PROFILE_ID),
                         message, e);
                 // Если файлы версии удалили или повредили, кнопка снова станет «Установить».
                 refreshInstallStatusAsync();
@@ -1073,8 +1161,8 @@ public final class LauncherRoot extends Region {
             final String message = String.valueOf(error.getMessage());
             Platform.runLater(() -> {
                 finishBusy();
-                showCrashReport("Не удалось запустить игру",
-                        "Профиль " + AppConfig.TARGET_PROFILE_ID + "  ·  непредвиденная ошибка", message, error);
+                showCrashReport(Text.CRASH_LAUNCH_TITLE.tr(),
+                        Text.CRASH_LAUNCH_UNEXPECTED.tr(AppConfig.TARGET_PROFILE_ID), message, error);
                 refreshInstallStatusAsync();
             });
         }
@@ -1089,13 +1177,12 @@ public final class LauncherRoot extends Region {
             modsView.refresh();
             skinsView.refreshIfVisible(account);
             if (requested) {
-                showToast("Игра остановлена");
+                showToast(Text.TOAST_GAME_STOPPED.tr());
             } else if (code != 0) {
-                modalLayer.showCrashReport("Игра завершилась с ошибкой",
-                        "Процесс Minecraft завершился с кодом " + code
-                                + ". Ниже — последние 100 строк вывода игры:", tail);
+                modalLayer.showCrashReport(Text.CRASH_GAME_EXITED_TITLE.tr(),
+                        Text.CRASH_GAME_EXITED_SUBTITLE.tr(code), tail);
             } else {
-                showToast("Игра завершена");
+                showToast(Text.TOAST_GAME_FINISHED.tr());
             }
             AppLog.info("Игра завершилась, код " + code + (requested ? " (остановлена пользователем)" : ""));
         }));
@@ -1107,7 +1194,7 @@ public final class LauncherRoot extends Region {
             return;
         }
         homeView.playButton().setStopping();
-        showToast("Останавливаем игру...");
+        showToast(Text.TOAST_STOPPING_GAME.tr());
         Thread t = new Thread(handle::stop, "stoneawakening-stop");
         t.setDaemon(true);
         t.start();
@@ -1170,14 +1257,14 @@ public final class LauncherRoot extends Region {
     // ------------------------------------------------------------------
 
     private void runLauncherUpdate(Manifest manifest) {
-        modalLayer.showUpdateProgress("Обновление лаунчера", "Подготовка к загрузке...", 0.03);
+        modalLayer.showUpdateProgress(Text.UPDATE_PROGRESS_TITLE.tr(), Text.UPDATE_STAGE_PREPARE.tr(), 0.03);
         Thread t = new Thread(() -> {
             try {
                 var outcome = ctx.launcherUpdater.downloadAndApply(manifest, (stage, fraction) ->
                         Platform.runLater(() -> modalLayer.updateProgress(stage, fraction)));
                 if (outcome.applied()) {
                     Platform.runLater(() -> {
-                        modalLayer.updateProgress("Лаунчер перезапустится через мгновение...", 1.0);
+                        modalLayer.updateProgress(Text.UPDATE_RESTARTING.tr(), 1.0);
                         PauseTransition pause = new PauseTransition(Duration.millis(800));
                         pause.setOnFinished(e -> {
                             stage.close();
@@ -1188,17 +1275,18 @@ public final class LauncherRoot extends Region {
                 } else {
                     Platform.runLater(() -> {
                         modalLayer.hide();
-                        modalLayer.showInfo("Обновление скачано",
-                                outcome.message() + "\n\nФайл: " + outcome.downloadedFile(), null, null);
+                        modalLayer.showInfo(Text.UPDATE_DOWNLOADED_TITLE.tr(),
+                                Text.UPDATE_DOWNLOADED_MESSAGE.tr(outcome.message(), outcome.downloadedFile()),
+                                null, null);
                     });
                 }
             } catch (Exception e) {
                 AppLog.error("Ошибка обновления лаунчера", e);
                 Platform.runLater(() -> {
                     modalLayer.hide();
-                    modalLayer.showInfo("Не удалось обновить лаунчер",
-                            "Обновление не установлено: " + e.getMessage()
-                                    + "\n\nТекущая версия " + AppConfig.CURRENT_LAUNCHER_VERSION + " продолжает работать.",
+                    modalLayer.showInfo(Text.UPDATE_FAILED_TITLE.tr(),
+                            Text.UPDATE_FAILED_MESSAGE.tr(e.getMessage(),
+                                    AppConfig.CURRENT_LAUNCHER_VERSION),
                             null, null);
                 });
             }
@@ -1274,7 +1362,7 @@ public final class LauncherRoot extends Region {
             return;
         }
         if (busy || gameRunning) {
-            showToast("Нельзя менять моды во время запуска или игры");
+            showToast(Text.TOAST_CANNOT_CHANGE_MODS.tr());
             return;
         }
         List<Path> jars = new ArrayList<>();
@@ -1287,7 +1375,7 @@ public final class LauncherRoot extends Region {
             }
         }
         if (jars.isEmpty()) {
-            showToast("Перетащите .jar-файл мода");
+            showToast(Text.TOAST_DROP_JAR.tr());
             return;
         }
         int added = 0;
@@ -1309,27 +1397,26 @@ public final class LauncherRoot extends Region {
         }
         List<String> parts = new ArrayList<>();
         if (added > 0) {
-            parts.add("добавлено " + added);
+            parts.add(Text.MOD_IMPORT_ADDED.tr(added));
         }
         if (replaced > 0) {
-            parts.add("заменено " + replaced);
+            parts.add(Text.MOD_IMPORT_REPLACED.tr(replaced));
         }
         if (same > 0) {
-            parts.add("уже были " + same);
+            parts.add(Text.MOD_IMPORT_SAME.tr(same));
         }
         if (ignored > 0) {
-            parts.add("пропущено не-JAR " + ignored);
+            parts.add(Text.MOD_IMPORT_SKIPPED.tr(ignored));
         }
         if (!errors.isEmpty()) {
-            parts.add("отклонено " + errors.size());
+            parts.add(Text.MOD_IMPORT_REJECTED.tr(errors.size()));
         }
+        showToast(Text.TOAST_PERSONAL_MODS.tr(String.join(", ", parts)));
         if (errors.isEmpty()) {
-            showToast("Личные моды: " + String.join(", ", parts));
             return;
         }
-        showToast("Личные моды: " + String.join(", ", parts));
-        modalLayer.showInfo("Не удалось добавить часть модов",
-                String.join("\n", errors) + "\n\nПоддерживаются только целые .jar-файлы до 256 МБ.",
+        modalLayer.showInfo(Text.MOD_IMPORT_ERROR_TITLE.tr(),
+                String.join("\n", errors) + "\n\n" + Text.MOD_IMPORT_ERROR_NOTE.tr(),
                 null, null);
     }
 
@@ -1339,24 +1426,26 @@ public final class LauncherRoot extends Region {
             return;
         }
         if (busy || gameRunning) {
-            showToast("Нельзя менять моды во время запуска или игры");
+            showToast(Text.TOAST_CANNOT_CHANGE_MODS.tr());
             modsView.refresh();
             return;
         }
         try {
             ModInfo updated = ctx.modService.toggleMod(mod);
             modsView.refresh();
-            showToast((updated.enabled() ? "Мод включён: " : "Мод отключён: ") + updated.displayName());
+            showToast(updated.enabled()
+                    ? Text.TOAST_MOD_ENABLED.tr(updated.displayName())
+                    : Text.TOAST_MOD_DISABLED.tr(updated.displayName()));
         } catch (IOException e) {
             AppLog.warn("Не удалось переключить мод " + mod.baseName() + ": " + e.getMessage());
             modsView.refresh();
-            showToast("Не удалось переключить мод: " + e.getMessage());
+            showToast(Text.TOAST_MOD_TOGGLE_FAILED.tr(e.getMessage()));
         }
     }
 
     /** Открывает сайт Stone Awakening (регистрация аккаунта) в браузере по умолчанию. */
     public void openRegistrationPage() {
-        openUrl(AppConfig.REGISTER_URL, "страницу регистрации");
+        openUrl(AppConfig.REGISTER_URL, Text.WHAT_REGISTER_PAGE.tr());
     }
 
     private void openUrl(String url, String what) {
@@ -1365,7 +1454,7 @@ public final class LauncherRoot extends Region {
                 java.awt.Desktop desktop = java.awt.Desktop.getDesktop();
                 if (desktop.isSupported(java.awt.Desktop.Action.BROWSE)) {
                     desktop.browse(java.net.URI.create(url));
-                    showToast("Открываем " + what + " в браузере");
+                    showToast(Text.TOAST_OPENING_BROWSER.tr(what));
                     return;
                 }
             }
@@ -1379,18 +1468,18 @@ public final class LauncherRoot extends Region {
                 pb = new ProcessBuilder("xdg-open", url);
             }
             pb.start();
-            showToast("Открываем " + what + " в браузере");
+            showToast(Text.TOAST_OPENING_BROWSER.tr(what));
         } catch (Exception e) {
             AppLog.warn("Не удалось открыть " + what + " (" + url + "): " + e.getMessage());
-            showToast("Не удалось открыть " + what + ": " + e.getMessage());
+            showToast(Text.TOAST_OPEN_FAILED.tr(what, e.getMessage()));
         }
     }
 
     public void openGameFolder() {
-        openFolder(ctx.paths.gameDir(), "Папка игры", "папку игры");
+        openFolder(ctx.paths.gameDir());
     }
 
-    private void openFolder(Path dir, String title, String accusative) {
+    private void openFolder(Path dir) {
         try {
             Files.createDirectories(dir);
             String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
@@ -1403,10 +1492,10 @@ public final class LauncherRoot extends Region {
                 pb = new ProcessBuilder("xdg-open", dir.toAbsolutePath().toString());
             }
             pb.start();
-            showToast(title + " открыта: " + dir.toAbsolutePath());
+            showToast(Text.TOAST_FOLDER_OPENED.tr(dir.toAbsolutePath()));
         } catch (Exception e) {
             AppLog.warn("Не удалось открыть папку " + dir + ": " + e.getMessage());
-            showToast("Не удалось открыть " + accusative + ": " + e.getMessage());
+            showToast(Text.TOAST_FOLDER_FAILED.tr(e.getMessage()));
         }
     }
 

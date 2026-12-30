@@ -63,6 +63,20 @@ class AppConfigTest {
     }
 
     @Test
+    void autoRamModeUsesHalfOfTotalMemory() {
+        assertEquals(0, AppConfig.RAM_AUTO);
+        assertEquals(8192, AppConfig.autoRamMb(16384));
+        assertEquals(4096, AppConfig.autoRamMb(8192));
+        assertEquals(1024, AppConfig.autoRamMb(2048));
+        assertEquals(32768, AppConfig.maxRamMb(65536));
+        assertEquals(16384, AppConfig.maxRamMb(16384));
+        assertEquals(2048, AppConfig.maxRamMb(1024));
+        assertEquals(AppConfig.autoRamMb(AppConfig.totalRamMb()), AppConfig.resolveRamMb(AppConfig.RAM_AUTO));
+        assertEquals(6144, AppConfig.resolveRamMb(6144));
+        assertEquals(32768, AppConfig.resolveRamMb(65536));
+    }
+
+    @Test
     void downloadSourcesPointToOfficialMojangAndNeoForge() {
         assertEquals("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json",
                 AppConfig.MOJANG_VERSION_MANIFEST_URL);

@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.stoneawakening.launcher.AppConfig;
 import com.stoneawakening.launcher.LauncherPaths;
+import com.stoneawakening.launcher.i18n.Text;
 import com.stoneawakening.launcher.model.Account;
 import com.stoneawakening.launcher.model.LaunchException;
 import com.stoneawakening.launcher.model.LauncherSettings;
@@ -135,7 +136,7 @@ public final class LaunchService {
                 skinProviderUrl = offlineServer.start();
             } catch (IOException e) {
                 offlineServer = null;
-                preWarnings.add("Не удалось запустить локальный сервер скинов: " + e.getMessage());
+                preWarnings.add(Text.LAUNCH_WARN_SKIN_SERVER.tr(e.getMessage()));
                 AppLog.warn(preWarnings.get(preWarnings.size() - 1));
             }
         }
@@ -163,7 +164,7 @@ public final class LaunchService {
             if (offlineServer != null) {
                 offlineServer.stop();
             }
-            throw new LaunchException("Не удалось запустить Java-процесс игры: " + e.getMessage(), e);
+            throw new LaunchException(Text.LAUNCH_ERR_JAVA_PROCESS.tr(e.getMessage()), e);
         }
 
         LaunchHandle handle = new LaunchHandle(process, offlineServer, warnings, paths.gameOutputLog());
@@ -246,8 +247,7 @@ public final class LaunchService {
         List<String> warnings = new ArrayList<>();
         Path javaExecutable = paths.findJavaExecutable();
         if (!Files.isRegularFile(javaExecutable)) {
-            throw new LaunchException("Не найден исполняемый файл Java: " + javaExecutable
-                    + ". Установите runtime Java 21 рядом с лаунчером (папка runtime) или Java 21 в систему.");
+            throw new LaunchException(Text.LAUNCH_ERR_NO_JAVA.tr(javaExecutable));
         }
         Path gameDir = paths.gameDir().toAbsolutePath().normalize();
         ResolvedVersion version = resolveVersion();
@@ -297,9 +297,8 @@ public final class LaunchService {
         // 3. Клиентский jar (1.21.1.jar из versions/).
         Path clientJar = findClientJar(version.chainIds);
         if (clientJar == null) {
-            throw new LaunchException("Не найден клиентский jar Minecraft " + AppConfig.GAME_VERSION
-                    + ". Ожидается versions/" + AppConfig.GAME_VERSION + "/" + AppConfig.GAME_VERSION
-                    + ".jar рядом с лаунчером (или в " + gameDir + ").");
+            throw new LaunchException(Text.LAUNCH_ERR_NO_CLIENT.tr(AppConfig.GAME_VERSION,
+                    AppConfig.GAME_VERSION, AppConfig.GAME_VERSION, gameDir));
         }
         // Для NeoForge (BootstrapLauncher/ModLauncher) ванильный client jar нужен на диске —
         // его читает production client provider FML, — но его нельзя класть в -cp: иначе
@@ -311,10 +310,10 @@ public final class LaunchService {
         }
 
         if (!missing.isEmpty()) {
-            throw new LaunchException("Не хватает библиотек (" + missing.size() + ") в папке libraries: "
-                    + String.join(", ", missing.subList(0, Math.min(6, missing.size())))
-                    + (missing.size() > 6 ? " и ещё " + (missing.size() - 6) : "")
-                    + ". Проверьте, что готовая папка libraries лежит рядом с лаунчером: " + librariesDir);
+            throw new LaunchException(Text.LAUNCH_ERR_MISSING_LIBS.tr(missing.size(),
+                    String.join(", ", missing.subList(0, Math.min(6, missing.size()))),
+                    missing.size() > 6 ? Text.LAUNCH_ERR_LIBRARY_LIST_MORE.tr(missing.size() - 6) : "",
+                    librariesDir));
         }
 
         // 4. Распаковка нативных библиотек в папку, которой управляет только лаунчер.
@@ -343,7 +342,7 @@ public final class LaunchService {
             }
         }
 
-        int ramMb = Math.max(512, Math.min(settings.getRamMb(), AppConfig.MAX_RAM_MB_HARD));
+        int ramMb = AppConfig.resolveRamMb(settings.getRamMb());
         List<String> command = new ArrayList<>();
         command.add(javaExecutable.toString());
         command.add("-Xms" + Math.min(512, ramMb) + "M");
@@ -360,10 +359,10 @@ public final class LaunchService {
             if (Files.isRegularFile(authlib)) {
                 command.add("-javaagent:" + authlib.toAbsolutePath().normalize() + "=" + skinProviderUrl);
             } else {
-                warnings.add("authlib-injector.jar не найден рядом с лаунчером — скины в игре могут не отображаться.");
+                warnings.add(Text.LAUNCH_WARN_NO_AUTHLIB.tr());
             }
         } else if (!Files.isRegularFile(authlib)) {
-            warnings.add("authlib-injector.jar не найден рядом с лаунчером — скины в игре могут не отображаться.");
+            warnings.add(Text.LAUNCH_WARN_NO_AUTHLIB.tr());
         }
 
         boolean hasLibraryPath = jvmArgs.stream().anyMatch(a -> a.contains("java.library.path"));
@@ -381,7 +380,7 @@ public final class LaunchService {
         command.addAll(gameArgs);
 
         if (new HashSet<>(version.chainIds).stream().noneMatch(id -> id.toLowerCase(Locale.ROOT).contains("neoforge"))) {
-            warnings.add("Профиль версии не содержит «neoforge» в идентификаторе: " + version.id);
+            warnings.add(Text.LAUNCH_WARN_NO_NEOFORGE.tr(version.id));
         }
         return new PreparedLaunch(command, gameDir, warnings, version.id, assets.dir, assets.indexId,
                 librariesDir, nativesDir);
@@ -426,7 +425,7 @@ public final class LaunchService {
             JsonObject obj = readJsonObject(cursor.jsonFile);
             String id = firstNonBlank(string(obj, "id"), cursor.folderName);
             if (!seen.add(id.toLowerCase(Locale.ROOT))) {
-                throw new LaunchException("Циклическое наследование версий вокруг " + id);
+                throw new LaunchException(Text.LAUNCH_ERR_CYCLE.tr(id));
             }
             chain.put(id, cursor);
             jsonChain.add(0, obj);
@@ -436,12 +435,10 @@ public final class LaunchService {
             }
             cursor = findVersionById(parent);
             if (cursor == null) {
-                throw new LaunchException("Не найден родительский профиль «" + parent
-                        + "» (inheritsFrom у " + id + "). Он должен лежать в versions/" + parent + "/"
-                        + parent + ".json.");
+                throw new LaunchException(Text.LAUNCH_ERR_NO_PARENT.tr(parent, id, parent, parent));
             }
             if (seen.size() > 12) {
-                throw new LaunchException("Слишком глубокая цепочка наследования версий");
+                throw new LaunchException(Text.LAUNCH_ERR_DEEP.tr());
             }
         }
 
@@ -507,7 +504,7 @@ public final class LaunchService {
             }
         }
         if (result.mainClass.isBlank()) {
-            throw new LaunchException("В профиле версии не указан mainClass");
+            throw new LaunchException(Text.LAUNCH_ERR_NO_MAINCLASS.tr());
         }
         if (result.assetsIndexId.isBlank()) {
             result.assetsIndexId = !assetsField.isBlank() ? assetsField : "legacy";
@@ -596,9 +593,8 @@ public final class LaunchService {
                 return best;
             }
         }
-        throw new LaunchException("Не найден профиль «" + target + "». Ожидается файл versions/" + target + "/"
-                + target + ".json (и versions/" + AppConfig.GAME_VERSION + "/" + AppConfig.GAME_VERSION
-                + ".json) рядом с лаунчером. Проверенные папки: " + String.join("; ", searched));
+        throw new LaunchException(Text.LAUNCH_ERR_NO_PROFILE.tr(target, target, target,
+                AppConfig.GAME_VERSION, AppConfig.GAME_VERSION, String.join("; ", searched)));
     }
 
     FoundVersion findVersionById(String id) {
@@ -715,8 +711,7 @@ public final class LaunchService {
             }
         }
         if (existing.isEmpty()) {
-            throw new LaunchException("Не найдена папка assets с ресурсами Minecraft. Положите готовую папку assets "
-                    + "рядом с лаунчером (" + paths.launcherDir().resolve("assets") + ") — перекачивать её не нужно.");
+            throw new LaunchException(Text.LAUNCH_ERR_NO_ASSETS.tr(paths.launcherDir().resolve("assets")));
         }
         for (Path dir : existing) {
             if (Files.isRegularFile(dir.resolve("indexes").resolve(indexId + ".json"))) {
@@ -724,7 +719,7 @@ public final class LaunchService {
             }
         }
         // Папка assets есть, но индекса нет — не блокируем запуск, но предупреждаем.
-        warnings.add("В assets не найден indexes/" + indexId + ".json — проверьте целостность готовых ресурсов.");
+        warnings.add(Text.LAUNCH_WARN_NO_INDEX.tr(indexId));
         return new AssetsChoice(existing.get(0), indexId);
     }
 
@@ -879,8 +874,7 @@ public final class LaunchService {
             }
             Files.createDirectories(nativesDir);
         } catch (IOException e) {
-            throw new LaunchException("Не удалось подготовить папку нативных библиотек " + nativesDir
-                    + ": " + e.getMessage(), e);
+            throw new LaunchException(Text.LAUNCH_ERR_NATIVES_DIR.tr(nativesDir) + ": " + e.getMessage(), e);
         }
         for (Path jar : nativeJars) {
             try (JarFile jarFile = new JarFile(jar.toFile())) {
@@ -893,7 +887,7 @@ public final class LaunchService {
                     }
                     Path target = nativesDir.resolve(name).normalize();
                     if (!target.startsWith(nativesDir)) {
-                        throw new IOException("Подозрительный путь в нативном архиве: " + name);
+                        throw new IOException(Text.LAUNCH_ERR_SUSPICIOUS_PATH.tr(name));
                     }
                     if (target.getParent() != null) {
                         Files.createDirectories(target.getParent());
@@ -903,8 +897,7 @@ public final class LaunchService {
                     }
                 }
             } catch (IOException e) {
-                throw new LaunchException("Не удалось распаковать нативную библиотеку " + jar.getFileName()
-                        + ": " + e.getMessage(), e);
+                throw new LaunchException(Text.LAUNCH_ERR_NATIVE_EXTRACT.tr(jar.getFileName(), e.getMessage()), e);
             }
         }
     }
@@ -1116,11 +1109,11 @@ public final class LaunchService {
             String raw = Files.readString(file, StandardCharsets.UTF_8);
             JsonElement element = com.google.gson.JsonParser.parseString(raw);
             if (!element.isJsonObject()) {
-                throw new LaunchException("Файл профиля не является JSON-объектом: " + file);
+                throw new LaunchException(Text.LAUNCH_ERR_PROFILE_NOT_OBJECT.tr(file));
             }
             return element.getAsJsonObject();
         } catch (JsonParseException | IOException e) {
-            throw new LaunchException("Не удалось прочитать JSON профиля " + file + ": " + e.getMessage(), e);
+            throw new LaunchException(Text.LAUNCH_ERR_PROFILE_JSON.tr(file, e.getMessage()), e);
         }
     }
 

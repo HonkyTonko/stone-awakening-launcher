@@ -1,6 +1,7 @@
 package com.stoneawakening.launcher.service;
 
 import com.stoneawakening.launcher.AppConfig;
+import com.stoneawakening.launcher.i18n.Text;
 import com.stoneawakening.launcher.util.AppLog;
 
 import javax.imageio.ImageIO;
@@ -63,28 +64,27 @@ public final class SkinImages {
      */
     public static BufferedImage decodeSkin(byte[] bytes) {
         if (bytes == null || bytes.length == 0) {
-            throw new IllegalArgumentException("файл пуст");
+            throw new IllegalArgumentException(Text.SKIN_ERR_EMPTY.tr());
         }
         if (!hasPngSignature(bytes)) {
-            throw new IllegalArgumentException("файл не является PNG");
+            throw new IllegalArgumentException(Text.SKIN_ERR_NOT_PNG.tr());
         }
         if (bytes.length > AppConfig.MAX_SKIN_BYTES) {
-            throw new IllegalArgumentException("файл больше " + (AppConfig.MAX_SKIN_BYTES / 1024) + " КБ");
+            throw new IllegalArgumentException(Text.SKIN_ERR_TOO_BIG.tr(AppConfig.MAX_SKIN_BYTES / 1024));
         }
         BufferedImage image;
         try {
             image = ImageIO.read(new ByteArrayInputStream(bytes));
         } catch (IOException e) {
-            throw new IllegalArgumentException("не удалось прочитать PNG");
+            throw new IllegalArgumentException(Text.SKIN_ERR_READ.tr());
         }
         if (image == null) {
-            throw new IllegalArgumentException("файл не является PNG");
+            throw new IllegalArgumentException(Text.SKIN_ERR_NOT_PNG.tr());
         }
         int width = image.getWidth();
         int height = image.getHeight();
         if (width != SKIN_WIDTH || (height != SKIN_HEIGHT && height != LEGACY_HEIGHT)) {
-            throw new IllegalArgumentException("нужен PNG 64×64 или 64×32 (стандартный скин Minecraft), "
-                    + "а выбран " + width + "×" + height);
+            throw new IllegalArgumentException(Text.SKIN_ERR_DIMENSIONS.tr(width, height));
         }
         BufferedImage normalized = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = normalized.createGraphics();
@@ -259,7 +259,7 @@ public final class SkinImages {
     private static void writeImageAtomically(BufferedImage image, Path destination) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         if (!ImageIO.write(image, "png", out)) {
-            throw new IOException("PNG-кодировщик недоступен");
+            throw new IOException(Text.SKIN_ERR_NO_ENCODER.tr());
         }
         writeBytesAtomically(destination, out.toByteArray());
     }

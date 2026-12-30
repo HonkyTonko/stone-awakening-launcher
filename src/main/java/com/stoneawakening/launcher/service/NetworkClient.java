@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.stoneawakening.launcher.AppConfig;
+import com.stoneawakening.launcher.i18n.Text;
 import com.stoneawakening.launcher.util.AppLog;
 import com.stoneawakening.launcher.util.JsonStore;
 
@@ -147,7 +148,7 @@ public final class NetworkClient {
             byte[] bytes = readLimited(in, maxBytes);
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
                 String snippet = new String(bytes, StandardCharsets.UTF_8);
-                throw new IOException("HTTP " + response.statusCode() + " для " + url
+                throw new IOException(Text.NET_ERR_HTTP.tr(response.statusCode(), url)
                         + (snippet.isBlank() ? "" : ": " + snippet.substring(0, Math.min(160, snippet.length())).trim()));
             }
             return new String(bytes, StandardCharsets.UTF_8);
@@ -165,7 +166,7 @@ public final class NetworkClient {
         try (InputStream in = response.body()) {
             byte[] bytes = readLimited(in, maxBytes);
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                throw new IOException("HTTP " + response.statusCode() + " для " + url);
+                throw new IOException(Text.NET_ERR_HTTP.tr(response.statusCode(), url));
             }
             return bytes;
         }
@@ -197,11 +198,11 @@ public final class NetworkClient {
                 HttpResponse.BodyHandlers.ofInputStream());
         try (InputStream in = response.body()) {
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                throw new IOException("HTTP " + response.statusCode() + " при скачивании " + url);
+                throw new IOException(Text.NET_ERR_HTTP_DOWNLOAD.tr(response.statusCode(), url));
             }
             long totalExpected = response.headers().firstValueAsLong("Content-Length").orElse(-1L);
             if (totalExpected > maxBytes) {
-                throw new IOException("Файл превышает допустимый размер (" + maxBytes + " байт): " + url);
+                throw new IOException(Text.NET_ERR_TOO_BIG.tr(maxBytes, url));
             }
             long total = 0;
             notifyProgress(progress, 0, totalExpected);
@@ -211,7 +212,7 @@ public final class NetworkClient {
                 while ((read = in.read(buffer)) != -1) {
                     total += read;
                     if (total > maxBytes) {
-                        throw new IOException("Файл превышает допустимый размер (" + maxBytes + " байт): " + url);
+                        throw new IOException(Text.NET_ERR_TOO_BIG.tr(maxBytes, url));
                     }
                     out.write(buffer, 0, read);
                     notifyProgress(progress, total, totalExpected);
@@ -378,7 +379,7 @@ public final class NetworkClient {
                 return response;
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                throw new IOException("Запрос прерван", e);
+                throw new IOException(Text.NET_ERR_ABORTED.tr(), e);
             } catch (IOException e) {
                 lastError = e;
                 if (i + 1 < attempts.size()) {
@@ -392,7 +393,7 @@ public final class NetworkClient {
         }
         throw lastError != null
                 ? lastError
-                : new IOException("Не удалось выполнить запрос к " + original.getHost());
+                : new IOException(Text.NET_ERR_REQUEST_FAILED.tr(original.getHost()));
     }
 
     private JsonResponse parseJsonResponse(int status, String raw) {
@@ -418,7 +419,7 @@ public final class NetworkClient {
         while ((read = in.read(buffer)) != -1) {
             total += read;
             if (total > maxBytes) {
-                throw new IOException("Ответ сервера превышает допустимый размер");
+                throw new IOException(Text.NET_ERR_RESPONSE_TOO_BIG.tr());
             }
             out.write(buffer, 0, read);
         }
