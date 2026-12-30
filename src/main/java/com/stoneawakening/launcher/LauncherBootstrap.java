@@ -15,6 +15,9 @@ public final class LauncherBootstrap {
     }
 
     public static void main(String[] args) {
+        if (System.getProperty("java.net.useSystemProxies") == null) {
+            System.setProperty("java.net.useSystemProxies", "true");
+        }
         Application.launch(LauncherApp.class, args == null ? new String[0] : args);
     }
 }

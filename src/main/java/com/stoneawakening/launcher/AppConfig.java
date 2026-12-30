@@ -2,6 +2,7 @@ package com.stoneawakening.launcher;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 import java.util.Properties;
 import java.util.regex.Pattern;
 
@@ -56,6 +57,12 @@ public final class AppConfig {
     /** Cloudflare Workers API. Адрес задеплоенного воркера stone-awakening-accounts. */
     public static final String WORKER_API_URL = "https://stone-awakening-accounts.bluescreen120.workers.dev";
 
+    /**
+     * Альтернативные HTTPS-порты Cloudflare для API аккаунтов: используются, если порт 443
+     * недоступен напрямую (некоторые мобильные операторы режут HTTPS к Cloudflare).
+     */
+    public static final List<Integer> WORKER_FALLBACK_HTTPS_PORTS = List.of(2053, 2083, 2087, 2096);
+
     /** Сайт Stone Awakening: кнопка регистрации в форме входа открывает эту страницу в браузере. */
     public static final String REGISTER_URL = "https://honkytonko.github.io/stone-awakening/";
 
@@ -98,6 +105,10 @@ public final class AppConfig {
     public static final int DEFAULT_RAM_MB = 4096;
 
     public static final int HTTP_CONNECT_TIMEOUT_SECONDS = 10;
+    /** Короткий connect-таймаут для API аккаунтов, чтобы быстро перейти на резервный порт. */
+    public static final int WORKER_CONNECT_TIMEOUT_SECONDS = 4;
+    /** Таймаут подключения к прокси (обычно локальный 127.0.0.1, с запасом). */
+    public static final int PROXY_CONNECT_TIMEOUT_SECONDS = 5;
     public static final int HTTP_REQUEST_TIMEOUT_SECONDS = 25;
     public static final int MANIFEST_REQUEST_TIMEOUT_SECONDS = 30;
     public static final long MAX_MANIFEST_BYTES = 8L * 1024 * 1024;
@@ -112,6 +123,12 @@ public final class AppConfig {
     public static final String PROP_VERSIONS_DIR = "stoneawakening.versionsDir";
     public static final String PROP_WORKER_URL = "stoneawakening.workerUrl";
     public static final String PROP_MANIFEST_URL = "stoneawakening.manifestUrl";
+    /**
+     * Явный HTTP-прокси (например, {@code http://127.0.0.1:10809}) или {@code direct}
+     * для принудительного прямого соединения. Если не задан, используется системный прокси ОС
+     * или переменные окружения HTTPS_PROXY/HTTP_PROXY/NO_PROXY.
+     */
+    public static final String PROP_PROXY = "stoneawakening.proxy";
 
     public static final String ENV_LAUNCHER_DIR = "STONEAWAKENING_LAUNCHER_DIR";
     public static final String ENV_WORKER_URL = "STONEAWAKENING_WORKER_URL";

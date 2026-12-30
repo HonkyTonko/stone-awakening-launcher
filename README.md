@@ -38,6 +38,11 @@
   «Запомнить меня». Пароль никогда не сохраняется на диск. В форме входа есть кнопка
   **«Зарегистрироваться на сайте»** — она открывает <https://honkytonko.github.io/stone-awakening/> в браузере;
   оффлайн-входа в интерфейсе нет.
+- **Стабильный вход на любых сетях (прокси и резервные порты)**: лаунчер использует системный прокси ОС
+  (например, Happ в режиме системного прокси) и переменные окружения `HTTPS_PROXY`/`HTTP_PROXY`/`NO_PROXY`,
+  обходя `localhost`; если прокси недоступен, запрос повторяется напрямую. Для API аккаунтов при недоступности
+  порта 443 лаунчер автоматически пробует резервные HTTPS-порты Cloudflare `2053`/`2083`/`2087`/`2096`
+  (HTTP/1.1), поэтому вход работает даже без VPN на сетях, где провайдер режет HTTPS к Cloudflare.
 - **Локальные скины из PNG (drag & drop)**: на вкладке «Скины» достаточно перетащить PNG-файл скина Minecraft
   (`64×64` или `64×32`) в большую карточку-зону; она же открывает выбор файла по клику. Лаунчер проверяет PNG
   и размер, сохраняет его в `%APPDATA%\.stoneawakening\cache\skin.png` и строит `cache\head.png` из лица скина
@@ -117,7 +122,8 @@
 │  ├─ LauncherBootstrap.java       main() для jpackage/classpath (не наследует Application)
 │  ├─ model/                       Account, Session, Manifest, ModInfo, LauncherSettings, SyncResult, ...
 │  ├─ service/
-│  │  ├─ NetworkClient.java        HTTP-клиент (таймауты, редиректы, лимиты размера)
+│  │  ├─ NetworkClient.java        HTTP-клиент (таймауты, редиректы, прокси, резервные порты, лимиты размера)
+│  │  ├─ ProxyConfig.java          определение системного/явного прокси и исключений NO_PROXY
 │  │  ├─ AccountService.java       вход/валидация/сессия, локальный скин (skin.png + head.png)
 │  │  ├─ SkinImages.java           проверка PNG-скина, голова из лица и слоя шляпы, превью 16×32
 │  │  ├─ OfflineSkinServer.java    локальный Yggdrasil-сервер для локальных скинов
@@ -137,7 +143,7 @@
 │  ├─ fonts/                       Russo One (RussoOne-Regular.ttf)
 │  └─ ui/                          background.png, logo.png, avatar_alex.png, grass_block.png,
 │                                  default_skin.png, launcher.css
-├─ src/test/java/...               JUnit 5 тесты (110 тестов) + UiScreenshots (14 снимков) и UiInteractionsQa
+├─ src/test/java/...               JUnit 5 тесты (121 тест) + UiScreenshots (14 снимков) и UiInteractionsQa
 │                                  (61 проверка интерактивности)
 ├─ scripts/
 │  ├─ package.ps1                  сборка app-image через jpackage (версия из pom.xml)
@@ -161,7 +167,7 @@
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Java\jdk-21"
 
-# Тесты (110 JUnit-тестов)
+# Тесты (121 JUnit-тест)
 .\mvnw.cmd test
 
 # Запуск приложения с JavaFX (плагин javafx-maven-plugin)
@@ -186,6 +192,7 @@ java --module-path "$env:USERPROFILE\.m2\repository\org\openjfx\javafx-base\21.0
 |---|---|
 | `-Dstoneawakening.workerUrl=https://...` | адрес Stone Awakening Accounts API (иначе `WORKER_API_URL` или env `STONEAWAKENING_WORKER_URL`) |
 | `-Dstoneawakening.manifestUrl=https://.../manifest.json` | адрес манифеста (иначе `MANIFEST_URL` или env `STONEAWAKENING_MANIFEST_URL`) |
+| `-Dstoneawakening.proxy=http://127.0.0.1:10809` | явный HTTP-прокси; `direct` отключает прокси и системные настройки (по умолчанию — системный прокси ОС и `HTTPS_PROXY`/`HTTP_PROXY`/`NO_PROXY`) |
 | `-Dstoneawakening.gameDir=C:\path` | папка игры (по умолчанию `%APPDATA%\.stoneawakening`) |
 | `-Dstoneawakening.launcherDir=C:\path` | папка лаунчера с `assets/libraries/versions/authlib-injector.jar` |
 | `-Dstoneawakening.assetsDir=...`, `.librariesDir=...`, `.versionsDir=...` | явные пути к готовым ресурсам |
@@ -227,7 +234,7 @@ public static final String DEFAULT_SERVER_ADDRESS = "play.stoneawakening.ru";
 можно переопределить без пересборки системными свойствами `stoneawakening.workerUrl` / `stoneawakening.manifestUrl`
 или переменными окружения `STONEAWAKENING_WORKER_URL` / `STONEAWAKENING_MANIFEST_URL`.
 
-Версия лаунчера хранится **в одном месте** — `pom.xml` (`<version>1.0.1</version>`). Maven подставляет её в
+Версия лаунчера хранится **в одном месте** — `pom.xml` (`<version>1.0.2</version>`). Maven подставляет её в
 `target/classes/version.properties` (ресурс `/version.properties`), откуда `AppConfig.CURRENT_LAUNCHER_VERSION`
 читает её при старте. `scripts/package.ps1` и `scripts/build-installer.ps1` тоже берут версию из `pom.xml`
 (и сверяют явно переданный `-Version`), а релизный workflow проверяет, что тег `vX.Y.Z` совпадает с версией в `pom.xml`.
@@ -242,7 +249,7 @@ public static final String DEFAULT_SERVER_ADDRESS = "play.stoneawakening.ru";
 .\scripts\package.ps1 -WithPayload
 ```
 
-Версия app-image берётся из `pom.xml` (сейчас `1.0.1`); явный `-Version` допускается только при совпадении с `pom.xml`.
+Версия app-image берётся из `pom.xml` (сейчас `1.0.2`); явный `-Version` допускается только при совпадении с `pom.xml`.
 
 Скрипт делает всё автоматически:
 
@@ -251,7 +258,7 @@ public static final String DEFAULT_SERVER_ADDRESS = "play.stoneawakening.ru";
 3. вызывает `jpackage` из JDK 21:
 
 ```powershell
-jpackage --type app-image --name StoneAwakening --app-version 1.0.1 `
+jpackage --type app-image --name StoneAwakening --app-version 1.0.2 `
   --vendor StoneAwakening --description "Minecraft 1.21.1 / NeoForge launcher" `
   --input target\jpackage-input --main-jar stoneawakening-launcher.jar `
   --main-class com.stoneawakening.launcher.LauncherBootstrap `
@@ -302,7 +309,7 @@ Java на компьютере игрока не требуется. Главн�
 .\scripts\build-installer.ps1 -SkipPackage -AppDir "D:\build\StoneAwakening"
 ```
 
-Результат — `dist\installer\StoneAwakening-Setup-1.0.1.exe`. Что делает `installer\StoneAwakening.iss`:
+Результат — `dist\installer\StoneAwakening-Setup-1.0.2.exe`. Что делает `installer\StoneAwakening.iss`:
 
 - ставит приложение **per-user** в `%APPDATA%\StoneAwakening` (`{userappdata}\StoneAwakening`,
   `C:\Users\<user>\AppData\Roaming\StoneAwakening`) с `PrivilegesRequired=lowest` — без прав администратора и без UAC;
@@ -315,7 +322,7 @@ Java на компьютере игрока не требуется. Главн�
 Тихая установка / удаление (без администратора):
 
 ```powershell
-Start-Process .\dist\installer\StoneAwakening-Setup-1.0.1.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER' -Wait
+Start-Process .\dist\installer\StoneAwakening-Setup-1.0.2.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER' -Wait
 & "$env:APPDATA\StoneAwakening\unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
 ```
 
@@ -381,6 +388,21 @@ git push origin v1.0.2
   (лицо 8×8 в (8,8) + слой шляпы 8×8 в (40,8), увеличение без сглаживания до 128×128). Голова в шапке меню
   и превью скина сразу обновляются, применение подтверждается тостом.
 
+### Сеть, прокси и резервные порты
+
+- Системный прокси ОС (Windows: «Параметры прокси» / Internet Settings — например, Happ в режиме
+  системного прокси; macOS: настройки сети) и переменные окружения `HTTPS_PROXY`/`HTTP_PROXY`/`ALL_PROXY`
+  учитываются автоматически, `NO_PROXY` — список исключений. `-Dstoneawakening.proxy=http://host:port`
+  задаёт прокси явно, `-Dstoneawakening.proxy=direct` отключает прокси. Адреса `localhost`,
+  `127.0.0.0/8` и `::1` всегда запрашиваются напрямую.
+- API аккаунтов (`*.workers.dev`): сначала пробуется системный/явный прокси (если настроен), затем
+  прямое подключение к `:443`, а при сетевой ошибке — резервные HTTPS-порты Cloudflare
+  `2053`, `2083`, `2087`, `2096` по HTTP/1.1. Подключение к основному адресу ждёт не дольше 4 секунд,
+  поэтому резервный порт включается быстро. Это позволяет войти без VPN даже там, где провайдер режет
+  HTTPS на 443 (частый случай мобильного интернета через USB-модем).
+- Остальные хосты (GitHub, Mojang, NeoForge) сначала запрашиваются напрямую, а при ошибке — через прокси.
+  В `logs\launcher.log` пишется, какой маршрут (прокси, прямое соединение или резервный порт) сработал.
+
 ## Репозитории и обновления
 
 Обновления устроены через два публичных репозитория GitHub:
@@ -432,8 +454,8 @@ git push origin v1.0.2
 {
   "schema": 2,
   "generatedAt": "2026-12-28T18:00:00Z",
-  "launcherVersion": "1.0.1",
-  "launcherDownloadUrl": "https://github.com/HonkyTonko/stone-awakening-launcher/releases/download/v1.0.1/StoneAwakening-Setup-1.0.1.exe",
+  "launcherVersion": "1.0.2",
+  "launcherDownloadUrl": "https://github.com/HonkyTonko/stone-awakening-launcher/releases/download/v1.0.2/StoneAwakening-Setup-1.0.2.exe",
   "launcherSha256": "0000000000000000000000000000000000000000000000000000000000000000",
   "launcherSize": 31133046,
   "launcherNotes": "Что нового в этой версии",
@@ -576,7 +598,7 @@ git push origin v1.0.2
 ## Тесты и проверка
 
 ```powershell
-# Java: 110 тестов (JUnit 5)
+# Java: 121 тест (JUnit 5)
 .\mvnw.cmd test
 ```
 
@@ -597,6 +619,11 @@ git push origin v1.0.2
   с `Authorization: Bearer`, истечение сессии, сетевые ошибки, локальный PNG-скин (сохранение `skin.png`, голова из
   лица и шляпы, 64×32, отказ для не-PNG/неверного размера без порчи кэша, пересборка и удаление устаревшей головы),
   выход с отзывом токена через `/api/logout`;
+- `NetworkClientTest` — резервные HTTPS-порты Cloudflare для `*.workers.dev` (только https и порт 443,
+  с сохранением пути/query), порядок маршрутов «прокси → напрямую → 2053/2083/2087/2096» для API аккаунтов и
+  «напрямую → прокси» для остальных хостов, откат на прокси при сбое прямого подключения (mock HTTP-прокси);
+- `ProxyConfigTest` — разбор адресов прокси (`host:port`, `http://`, `socks5://`), обход `localhost`/`127.*`/`::1`,
+  шаблоны `NO_PROXY`, приоритет явного `-Dstoneawakening.proxy` и значение `direct`;
 - `SkinImagesTest` — голова из лица и оверлея шляпы, вид скина спереди (64×64 и зеркалирование конечностей для
   64×32), масштаб без сглаживания, встроенный `default_skin.png`, понятные ошибки для пустого/не-PNG/неверного размера;
 - `FileSyncServiceTest` — первичная загрузка, неизменные файлы, удаление только устаревших серверных файлов,
@@ -622,7 +649,7 @@ git push origin v1.0.2
 
 - `scripts\package.ps1` → `dist\StoneAwakening\StoneAwakening.exe` (с `runtime\bin\java.exe` и модулями для игры)
   запускается, сохраняет снимок окна и выходит с кодом 0;
-- `scripts\build-installer.ps1` → `StoneAwakening-Setup-1.0.1.exe` (Inno Setup 6.7.4), установка per-user в
+- `scripts\build-installer.ps1` → `StoneAwakening-Setup-1.0.2.exe` (Inno Setup 6.7.4), установка per-user в
   `%APPDATA%\StoneAwakening` без прав администратора, тихая установка `/VERYSILENT /CURRENTUSER`, запуск
   установленного `.exe`, снимок окна, тихое удаление;
 - **реальная установка версии** через `GameInstallService` в отдельную папку: Minecraft 1.21.1 и NeoForge 21.1.269

@@ -38,6 +38,9 @@ public final class LauncherApp extends Application {
 
     @Override
     public void start(Stage stage) {
+        if (System.getProperty("java.net.useSystemProxies") == null) {
+            System.setProperty("java.net.useSystemProxies", "true");
+        }
         Theme.loadFonts();
         LauncherPaths paths = LauncherPaths.createDefault();
         LauncherContext ctx = LauncherContext.create(paths);

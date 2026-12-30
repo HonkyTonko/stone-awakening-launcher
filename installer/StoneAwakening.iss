@@ -5,7 +5,7 @@
 ; Пользовательские данные в %APPDATA%\.stoneawakening при удалении НЕ затрагиваются.
 
 #ifndef AppVersion
-  #define AppVersion "1.0.1"
+  #define AppVersion "1.0.2"
 #endif
 #ifndef SourceAppDir
   #define SourceAppDir "..\dist\StoneAwakening"
