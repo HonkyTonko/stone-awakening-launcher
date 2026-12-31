@@ -76,8 +76,13 @@ public enum Text {
     // Настройки
     // ------------------------------------------------------------------
     SETTINGS_TITLE("Настройки", "Settings"),
-    SETTINGS_SUBTITLE("Память, автоподключение, язык и папки игры",
-            "Memory, auto-connect, language and game folders"),
+    SETTINGS_SUBTITLE("Память, автоподключение, окно, язык и папки игры",
+            "Memory, auto-connect, window, language and game folders"),
+    HIDE_TITLE("Скрывать лаунчер в игре", "Hide launcher in game"),
+    HIDE_DESC("Прятать окно на время игры и возвращать после выхода.",
+            "Hide the window while playing and restore it on exit."),
+    HIDE_TOOLTIP("Скрывать окно лаунчера, пока запущена игра",
+            "Hide the launcher window while the game is running"),
     RAM_TITLE("Оперативная память", "Memory (RAM)"),
     RAM_DESC("Сколько ОЗУ выделить Minecraft. Рекомендуется 4–8 ГБ.",
             "How much RAM to allocate to Minecraft. 4–8 GB recommended."),

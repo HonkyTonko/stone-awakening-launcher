@@ -6,7 +6,7 @@
 
     <groupId>com.stoneawakening</groupId>
     <artifactId>stoneawakening-launcher</artifactId>
-    <version>1.0.3</version>
+    <version>1.0.4</version>
     <name>StoneAwakening Launcher</name>
     <description>Minecraft Java Edition 1.21.1 / NeoForge launcher with JavaFX UI</description>
 

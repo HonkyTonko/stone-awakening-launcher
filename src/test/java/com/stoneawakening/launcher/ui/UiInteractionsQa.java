@@ -317,6 +317,19 @@ public final class UiInteractionsQa extends Application {
                     MouseButton.PRIMARY, 1, false, false, false, false, true, false, false, true, false, false, null));
             check("клик по стрелке карточки сборки открывает настройки",
                     settingsView.isVisible() && !home.isVisible());
+            ToggleSwitch hideToggle = (ToggleSwitch) field(settingsView, "hideLauncherToggle");
+            check("в настройках есть переключатель «Скрывать лаунчер в игре», включён по умолчанию",
+                    hideToggle != null && hideToggle.isSelected() && ctx.settings().isHideLauncherInGame());
+            Event.fireEvent(hideToggle, new MouseEvent(MouseEvent.MOUSE_CLICKED, 24, 14, 0, 0,
+                    MouseButton.PRIMARY, 1, false, false, false, false, true, false, false, true, false, false, null));
+            check("выключение «Скрывать лаунчер в игре» сохраняется в launcher_config.json",
+                    !hideToggle.isSelected() && !ctx.settings().isHideLauncherInGame()
+                            && fileContains(gameDir.resolve("launcher_config.json"), "\"hideLauncherInGame\": false"));
+            Event.fireEvent(hideToggle, new MouseEvent(MouseEvent.MOUSE_CLICKED, 24, 14, 0, 0,
+                    MouseButton.PRIMARY, 1, false, false, false, false, true, false, false, true, false, false, null));
+            check("повторное включение «Скрывать лаунчер в игре» сохраняется",
+                    hideToggle.isSelected() && ctx.settings().isHideLauncherInGame()
+                            && fileContains(gameDir.resolve("launcher_config.json"), "\"hideLauncherInGame\": true"));
             Node homeBtn = sidebar.lookup("#sidebar-home");
             Event.fireEvent(homeBtn, new MouseEvent(MouseEvent.MOUSE_CLICKED, 10, 10, 0, 0,
                     MouseButton.PRIMARY, 1, false, false, false, false, true, false, false, true, false, false, null));

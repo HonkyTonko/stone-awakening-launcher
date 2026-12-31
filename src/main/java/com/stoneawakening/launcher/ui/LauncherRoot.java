@@ -112,6 +112,7 @@ public final class LauncherRoot extends Region {
     private View currentView = View.HOME;
     private volatile boolean busy;
     private volatile boolean gameRunning;
+    private boolean hiddenByGame;
     private LaunchHandle launchHandle;
     private String pendingLaunchWarning;
     private String pendingSyncSummary;
@@ -1140,6 +1141,9 @@ public final class LauncherRoot extends Region {
                 }
                 pendingSyncSummary = null;
                 attachExitHandler(handle);
+                if (ctx.settings().isHideLauncherInGame()) {
+                    hideLauncherForGame();
+                }
             });
         } catch (LaunchException e) {
             AppLog.error("Не удалось запустить игру", e);
@@ -1168,11 +1172,34 @@ public final class LauncherRoot extends Region {
         }
     }
 
+    /** Скрывает окно лаунчера на время игры (настройка «Скрывать лаунчер в игре»). */
+    private void hideLauncherForGame() {
+        if (!stage.isShowing()) {
+            return;
+        }
+        hiddenByGame = true;
+        stage.hide();
+    }
+
+    /** Возвращает окно лаунчера после выхода из игры, если оно было скрыто при её запуске. */
+    private void restoreLauncherAfterGame() {
+        if (!hiddenByGame) {
+            return;
+        }
+        hiddenByGame = false;
+        if (!stage.isShowing()) {
+            stage.show();
+        }
+        stage.setIconified(false);
+        stage.toFront();
+    }
+
     private void attachExitHandler(LaunchHandle handle) {
         handle.onExit((code, tail) -> Platform.runLater(() -> {
             boolean requested = handle.isStopRequested();
             gameRunning = false;
             launchHandle = null;
+            restoreLauncherAfterGame();
             homeView.playButton().setIdle();
             modsView.refresh();
             skinsView.refreshIfVisible(account);

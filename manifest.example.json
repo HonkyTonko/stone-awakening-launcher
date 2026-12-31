@@ -1,8 +1,8 @@
 {
   "schema": 2,
   "generatedAt": "2026-12-28T18:00:00Z",
-  "launcherVersion": "1.0.3",
-  "launcherDownloadUrl": "https://github.com/HonkyTonko/stone-awakening-launcher/releases/download/v1.0.3/StoneAwakening-Setup-1.0.3.exe",
+  "launcherVersion": "1.0.4",
+  "launcherDownloadUrl": "https://github.com/HonkyTonko/stone-awakening-launcher/releases/download/v1.0.4/StoneAwakening-Setup-1.0.4.exe",
   "launcherSha256": "0000000000000000000000000000000000000000000000000000000000000000",
   "launcherSize": 31133046,
   "launcherNotes": "Что нового в этой версии (необязательный текст для окна обновления).",

@@ -13,6 +13,7 @@ public class LauncherSettings {
     private String serverAddress = AppConfig.DEFAULT_SERVER_ADDRESS;
     private boolean rememberMe = true;
     private String lastLogin = "";
+    private boolean hideLauncherInGame = true;
     private String language = L10n.DEFAULT_LANGUAGE;
     private int windowWidth = AppConfig.DEFAULT_WINDOW_WIDTH;
     private int windowHeight = AppConfig.DEFAULT_WINDOW_HEIGHT;
@@ -63,6 +64,15 @@ public class LauncherSettings {
 
     public void setLastLogin(String lastLogin) {
         this.lastLogin = lastLogin == null ? "" : lastLogin.trim();
+    }
+
+    /** true, если окно лаунчера скрывается, пока запущена игра (включено по умолчанию). */
+    public boolean isHideLauncherInGame() {
+        return hideLauncherInGame;
+    }
+
+    public void setHideLauncherInGame(boolean hideLauncherInGame) {
+        this.hideLauncherInGame = hideLauncherInGame;
     }
 
     /** Код языка интерфейса: {@code ru} (по умолчанию) или {@code en}. */

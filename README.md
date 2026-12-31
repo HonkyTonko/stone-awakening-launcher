@@ -38,9 +38,10 @@
   «Запомнить меня». Пароль никогда не сохраняется на диск. В форме входа есть кнопка
   **«Зарегистрироваться на сайте»** — она открывает <https://honkytonko.github.io/stone-awakening/> в браузере;
   оффлайн-входа в интерфейсе нет.
-- **Стабильный вход на любых сетях (прокси и резервные порты)**: лаунчер использует системный прокси ОС
+- **Стабильный вход на любых сетях (прокси и резервные порты)**: лаунчер учитывает системный прокси ОС
   (например, Happ в режиме системного прокси) и переменные окружения `HTTPS_PROXY`/`HTTP_PROXY`/`NO_PROXY`,
-  обходя `localhost`; если прокси недоступен, запрос повторяется напрямую. Для API аккаунтов при недоступности
+  обходя `localhost`: для API аккаунтов запрос идёт через прокси, затем напрямую, а для остальных хостов —
+  сначала напрямую, затем через прокси. Для API аккаунтов при недоступности
   порта 443 лаунчер автоматически пробует резервные HTTPS-порты Cloudflare `2053`/`2083`/`2087`/`2096`
   (HTTP/1.1), поэтому вход работает даже без VPN на сетях, где провайдер режет HTTPS к Cloudflare.
 - **Локальные скины из PNG (drag & drop)**: на вкладке «Скины» достаточно перетащить PNG-файл скина Minecraft
@@ -69,9 +70,15 @@
   `--add-exports` NeoForge.
 - **Crash Monitor**: перехват `stdout`/`stderr` игры, запись в `logs/launcher-game.log`; при выходе с кодом `!= 0`
   открывается окно «Отчёт об ошибке» с последними 100 строками лога и кнопкой копирования в буфер обмена.
+- **Скрывать лаунчер в игре**: в «Настройках» есть переключатель **«Скрывать лаунчер в игре»**, включённый по
+  умолчанию. После запуска игры окно лаунчера скрывается из панели задач и автоматически возвращается при выходе
+  из Minecraft (вместе с отчётом об ошибке или уведомлением). Выбор хранится в `launcher_config.json`
+  (`hideLauncherInGame`); если переключатель выключить, окно остаётся открытым. Старые конфиги без этого поля
+  используют значение по умолчанию — включено.
 - **Вкладки и сообщества**: сайдбар ведёт на Главную, Моды (серверные/личные, поиск, включение/выключение,
   перетаскивание личных `.jar`), Скины (перетаскивание PNG) и Настройки (ползунок RAM с режимом «Авто»,
-  автоподключение к серверу, открытие папки `%APPDATA%\.stoneawakening`, выбор языка интерфейса), а также
+  автоподключение к серверу, открытие папки `%APPDATA%\.stoneawakening`, скрытие лаунчера в игре, выбор языка
+  интерфейса), а также
   открывает папку игры; над настройками расположены кнопки сообществ **Discord** (`https://discord.gg/puMBnfTTk8`)
   и **Telegram** (`https://t.me/qpyrock`).
 - **Русский и английский интерфейс**: в «Настройках» есть переключатель **«Русский / English»**. По умолчанию
@@ -140,7 +147,7 @@
 │  │  ├─ NetworkClient.java        HTTP-клиент (таймауты, редиректы, прокси, резервные порты, лимиты размера)
 │  │  ├─ ProxyConfig.java          определение системного/явного прокси и исключений NO_PROXY
 │  │  ├─ AccountService.java       вход/валидация/сессия, локальный скин (skin.png + head.png)
-│  │  ├─ SkinImages.java           проверка PNG-скина, голова из лица и слоя шляпы, превью 16×32
+│  │  ├─ SkinImages.java           проверка PNG-скина, голова из лица и слоя шляпы, вид спереди 16×32, превью 80×160
 │  │  ├─ OfflineSkinServer.java    локальный Yggdrasil-сервер для локальных скинов
 │  │  ├─ ManifestService.java      загрузка manifest.json, проверка версии и minLauncherVersion
 │  │  ├─ FileSyncService.java      белый список, SHA-256/размер, ревизия, ретраи, кэш объектов, обновление/удаление
@@ -149,7 +156,7 @@
 │  │  ├─ LaunchService.java        сборка команды NeoForge, нативы, javaagent, запуск, лог
 │  │  ├─ LaunchHandle.java         процесс игры, последние строки лога, завершение
 │  │  ├─ LauncherUpdater.java      загрузка установщика с проверкой SHA-256/размера, тихая установка, перезапуск
-│  │  └─ SettingsService.java      launcher_config.json (RAM/авто, язык, автоподключение, окно)
+│  │  └─ SettingsService.java      launcher_config.json (RAM/авто, язык, автоподключение, окно, скрытие в игре)
 │  ├─ ui/                          LauncherRoot, Sidebar, HomeView, VersionCard, PlayButton, LoginPanel,
 │  │                               PasswordInput, Motion, AccountHeader, AccountPopup, ModsView, SkinsView,
 │  │                               SettingsView, ModalLayer (Crash Monitor/обновление/инфо), Theme, Icons, ...
@@ -158,8 +165,8 @@
 │  ├─ fonts/                       Russo One (RussoOne-Regular.ttf)
 │  └─ ui/                          background.png, logo.png, avatar_alex.png, grass_block.png,
 │                                  default_skin.png, launcher.css
-├─ src/test/java/...               JUnit 5 тесты (132 теста) + UiScreenshots (14 снимков) и UiInteractionsQa
-│                                  (61 проверка интерактивности)
+├─ src/test/java/...               JUnit 5 тесты (133 теста) + UiScreenshots (14 снимков) и UiInteractionsQa
+│                                  (64 проверки интерактивности)
 ├─ scripts/
 │  ├─ package.ps1                  сборка app-image через jpackage (версия из pom.xml)
 │  ├─ build-installer.ps1          сборка установщика Inno Setup (версия из pom.xml)
@@ -168,7 +175,7 @@
 │  └─ make-icon.ps1                генерация installer\StoneAwakening.ico из logo.png
 ├─ installer/StoneAwakening.iss    скрипт Inno Setup 6 (+ StoneAwakening.ico)
 ├─ payload/                        необязательные готовые authlib-injector.jar, assets\, libraries\, versions\
-└─ docs/                           скриншоты (screens/ — 14 экранов интерфейса)
+└─ docs/                           скриншоты (screenshot.png и 13 экранов в screens/ — всего 14)
 ```
 
 ## Требования
@@ -182,7 +189,7 @@
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Java\jdk-21"
 
-# Тесты (132 JUnit-теста)
+# Тесты (133 JUnit-теста)
 .\mvnw.cmd test
 
 # Запуск приложения с JavaFX (плагин javafx-maven-plugin)
@@ -249,7 +256,7 @@ public static final String DEFAULT_SERVER_ADDRESS = "play.stoneawakening.ru";
 можно переопределить без пересборки системными свойствами `stoneawakening.workerUrl` / `stoneawakening.manifestUrl`
 или переменными окружения `STONEAWAKENING_WORKER_URL` / `STONEAWAKENING_MANIFEST_URL`.
 
-Версия лаунчера хранится **в одном месте** — `pom.xml` (`<version>1.0.3</version>`). Maven подставляет её в
+Версия лаунчера хранится **в одном месте** — `pom.xml` (`<version>1.0.4</version>`). Maven подставляет её в
 `target/classes/version.properties` (ресурс `/version.properties`), откуда `AppConfig.CURRENT_LAUNCHER_VERSION`
 читает её при старте. `scripts/package.ps1` и `scripts/build-installer.ps1` тоже берут версию из `pom.xml`
 (и сверяют явно переданный `-Version`), а релизный workflow проверяет, что тег `vX.Y.Z` совпадает с версией в `pom.xml`.
@@ -264,7 +271,7 @@ public static final String DEFAULT_SERVER_ADDRESS = "play.stoneawakening.ru";
 .\scripts\package.ps1 -WithPayload
 ```
 
-Версия app-image берётся из `pom.xml` (сейчас `1.0.3`); явный `-Version` допускается только при совпадении с `pom.xml`.
+Версия app-image берётся из `pom.xml` (сейчас `1.0.4`); явный `-Version` допускается только при совпадении с `pom.xml`.
 
 Скрипт делает всё автоматически:
 
@@ -273,7 +280,7 @@ public static final String DEFAULT_SERVER_ADDRESS = "play.stoneawakening.ru";
 3. вызывает `jpackage` из JDK 21:
 
 ```powershell
-jpackage --type app-image --name StoneAwakening --app-version 1.0.3 `
+jpackage --type app-image --name StoneAwakening --app-version 1.0.4 `
   --vendor StoneAwakening --description "Minecraft 1.21.1 / NeoForge launcher" `
   --input target\jpackage-input --main-jar stoneawakening-launcher.jar `
   --main-class com.stoneawakening.launcher.LauncherBootstrap `
@@ -289,7 +296,7 @@ jpackage --type app-image --name StoneAwakening --app-version 1.0.3 `
 (`--add-modules ALL-MODULE-PATH`, `--add-exports jdk.naming.dns/...`), `jdk.zipfs` — для Jar-in-Jar,
 `java.scripting` и `jdk.dynalink` — для Nashorn (`nashorn-core`, его требует KubeJS), `java.compiler` и
 `java.instrument` — для Mixin (`sponge-mixin`) и log4j-core, `java.rmi` — для log4j-core, `java.sql` — для
-модов с JDBC/SQL (вместе с `java.transaction.xa`), `jdk.charsets` — для расширенных кодировок, `jdk.management` —
+модов с JDBC/SQL, `jdk.charsets` — для расширенных кодировок, `jdk.management` —
 для `com.sun.management.OperatingSystemMXBean`, который использует ModLauncher. Без этих модулей игра при запуске
 падала с `FindException: Module java.scripting not found, required by org.openjdk.nashorn`.
 
@@ -324,7 +331,7 @@ Java на компьютере игрока не требуется. Главн�
 .\scripts\build-installer.ps1 -SkipPackage -AppDir "D:\build\StoneAwakening"
 ```
 
-Результат — `dist\installer\StoneAwakening-Setup-1.0.3.exe`. Что делает `installer\StoneAwakening.iss`:
+Результат — `dist\installer\StoneAwakening-Setup-1.0.4.exe`. Что делает `installer\StoneAwakening.iss`:
 
 - ставит приложение **per-user** в `%APPDATA%\StoneAwakening` (`{userappdata}\StoneAwakening`,
   `C:\Users\<user>\AppData\Roaming\StoneAwakening`) с `PrivilegesRequired=lowest` — без прав администратора и без UAC;
@@ -337,7 +344,7 @@ Java на компьютере игрока не требуется. Главн�
 Тихая установка / удаление (без администратора):
 
 ```powershell
-Start-Process .\dist\installer\StoneAwakening-Setup-1.0.3.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER' -Wait
+Start-Process .\dist\installer\StoneAwakening-Setup-1.0.4.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER' -Wait
 & "$env:APPDATA\StoneAwakening\unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
 ```
 
@@ -356,13 +363,13 @@ Start-Process .\dist\installer\StoneAwakening-Setup-1.0.3.exe -ArgumentList '/VE
 **Как выпустить новую версию лаунчера:**
 
 ```powershell
-# 1. Поднять версию в pom.xml (например, 1.0.3) и обновить release-notes\1.0.3.md (необязательно)
+# 1. Поднять версию в pom.xml (например, 1.0.4) и обновить release-notes\1.0.4.md (необязательно)
 # 2. Закоммитить изменения и поставить тег
 git add pom.xml
-git commit -m "Release 1.0.3"
-git tag v1.0.3
+git commit -m "Release 1.0.4"
+git tag v1.0.4
 git push origin main
-git push origin v1.0.3
+git push origin v1.0.4
 ```
 
 **Как выпустить обновление серверных модов/конфигов:** без релиза лаунчера — изменить файлы в
@@ -444,7 +451,7 @@ git push origin v1.0.3
 
 ### Как обновляется лаунчер (вы → игроки)
 
-1. Вы поднимаете версию в `pom.xml`, коммитите и ставите тег `vX.Y.Z` (`git tag v1.0.3; git push origin v1.0.3`).
+1. Вы поднимаете версию в `pom.xml`, коммитите и ставите тег `vX.Y.Z` (`git tag v1.0.4; git push origin v1.0.4`).
 2. Workflow `Release` в `stone-awakening-launcher` проверяет совпадение тега с `pom.xml`, прогоняет тесты, собирает
    app-image и установщик, публикует GitHub Release с `StoneAwakening-Setup-X.Y.Z.exe` и `SHA256SUMS.txt`.
 3. `stone-awakening-updates` узнаёт о релизе: мгновенно по `repository_dispatch` (если в `stone-awakening-launcher`
@@ -469,15 +476,26 @@ git push origin v1.0.3
 {
   "schema": 2,
   "generatedAt": "2026-12-28T18:00:00Z",
-  "launcherVersion": "1.0.3",
-  "launcherDownloadUrl": "https://github.com/HonkyTonko/stone-awakening-launcher/releases/download/v1.0.3/StoneAwakening-Setup-1.0.3.exe",
+  "launcherVersion": "1.0.4",
+  "launcherDownloadUrl": "https://github.com/HonkyTonko/stone-awakening-launcher/releases/download/v1.0.4/StoneAwakening-Setup-1.0.4.exe",
   "launcherSha256": "0000000000000000000000000000000000000000000000000000000000000000",
   "launcherSize": 31133046,
-  "launcherNotes": "Что нового в этой версии",
+  "launcherNotes": "Что нового в этой версии (необязательный текст для окна обновления).",
   "minLauncherVersion": "1.0.0",
   "filesRevision": "0123456789abcdef",
   "files": [
-    { "path": "mods/create-1.21.1.jar", "url": "https://raw.githubusercontent.com/HonkyTonko/stone-awakening-updates/0123456789abcdef0123456789abcdef01234567/server-files/mods/create-1.21.1.jar", "sha256": "a65a...", "size": 12345678 }
+    {
+      "path": "mods/create-1.21.1.jar",
+      "url": "https://raw.githubusercontent.com/HonkyTonko/stone-awakening-updates/0123456789abcdef0123456789abcdef01234567/server-files/mods/create-1.21.1.jar",
+      "sha256": "a65a4126574279eed61fd150e72eb34b33d433c3fd12db724d7fdf673a9dfa9b",
+      "size": 12345678
+    },
+    {
+      "path": "config/create-common.toml",
+      "url": "https://raw.githubusercontent.com/HonkyTonko/stone-awakening-updates/0123456789abcdef0123456789abcdef01234567/server-files/config/create-common.toml",
+      "sha256": "4f6c485822019bc312a7f5ddd6f10d6987c983d4e202fb9b0a8c165380aeee7b",
+      "size": 1024
+    }
   ]
 }
 ```
@@ -583,13 +601,17 @@ git push origin v1.0.3
   последние 100 строк попадают в окно «Отчёт об ошибке» при ненулевом коде выхода.
 
 При закрытии окна во время запуска или работы игры лаунчер сворачивается, показывая уведомление, и не убивает игру.
+Если включена настройка «Скрывать лаунчер в игре» (по умолчанию), после успешного запуска игры окно лаунчера
+скрывается (`stage.hide()`) и автоматически возвращается после выхода из Minecraft — перед показом уведомления
+или отчёта об ошибке.
 
 ## Данные и логи
 
 ```
 %APPDATA%\.stoneawakening\
 ├─ launcher_config.json        настройки (ramMb: 0 — режим «Авто» = 50% ОЗУ, иначе ручной объём;
-│                              language: ru/en; автоподключение; адрес сервера; последний логин;
+│                              language: ru/en; hideLauncherInGame — скрывать окно в игре (по умолчанию true);
+│                              автоподключение; адрес сервера; последний логин;
 │                              windowWidth/windowHeight — размер окна)
 ├─ session.json                сохранённая сессия (только при «Запомнить меня»; без пароля)
 ├─ server_files_cache.json     белый список серверных файлов + revision (filesRevision)
@@ -614,7 +636,7 @@ git push origin v1.0.3
 ## Тесты и проверка
 
 ```powershell
-# Java: 132 теста (JUnit 5)
+# Java: 133 теста (JUnit 5)
 .\mvnw.cmd test
 ```
 
@@ -629,7 +651,9 @@ git push origin v1.0.3
   строк, непустые русские и английские значения для всех ключей `Text`;
 - `SettingsServiceTest` — сохранение и чтение `ramMb: 0` (режим «Авто»), нормализация ручных значений
   меньше 1024 МБ к значению по умолчанию, язык `ru` по умолчанию, сохранение/загрузка `language: en`,
-  нормализация неизвестного языка, старый `launcher_config.json` без поля `language` → `ru`;
+  нормализация неизвестного языка, старый `launcher_config.json` без поля `language` → `ru`, режим
+  «Скрывать лаунчер в игре» включён по умолчанию (в том числе для старых конфигов без поля
+  `hideLauncherInGame`) и сохраняется/восстанавливается после выключения;
 - `GameInstallServiceTest` — сквозная установка на локальном `HttpServer` с фейковым установщиком NeoForge:
   скачивание описания версии, клиента, библиотек, ресурсов и установщика, прогресс, итоговая проверка и
   `LaunchService.prepare` на установленном профиле; докачка после обрыва (уже корректные файлы не перекачиваются);
@@ -671,7 +695,7 @@ git push origin v1.0.3
 
 - `scripts\package.ps1` → `dist\StoneAwakening\StoneAwakening.exe` (с `runtime\bin\java.exe` и модулями для игры)
   запускается, сохраняет снимок окна и выходит с кодом 0;
-- `scripts\build-installer.ps1` → `StoneAwakening-Setup-1.0.2.exe` (Inno Setup 6.7.4), установка per-user в
+- `scripts\build-installer.ps1` → `StoneAwakening-Setup-1.0.4.exe` (Inno Setup 6.7.4; сборка релизов в GitHub Actions), установка per-user в
   `%APPDATA%\StoneAwakening` без прав администратора, тихая установка `/VERYSILENT /CURRENTUSER`, запуск
   установленного `.exe`, снимок окна, тихое удаление;
 - **реальная установка версии** через `GameInstallService` в отдельную папку: Minecraft 1.21.1 и NeoForge 21.1.269
@@ -689,14 +713,18 @@ git push origin v1.0.3
 - 14 экранов интерфейса (`UiScreenshots`: главная с «Установить» и с «Играть», моды серверные/личные, настройки,
   скины, попап аккаунта, Crash Monitor, обновление, вход, заполненное поле пароля скрыто/показано, ошибка входа)
   сняты и сверены с новым оформлением (Russo One, кремовая рамка вокруг фона, вкладка «Скины» с drag & drop,
-  кнопки Discord/Telegram в сайдбаре, карточка выбора языка и ползунок RAM с «Авто»), лежат в `docs\screens\`;
+  кнопки Discord/Telegram в сайдбаре, карточки выбора языка, скрытия лаунчера в игре и ползунок RAM с «Авто»),
+  лежат в `docs\screenshot.png`
+  и `docs\screens\` (13 файлов);
 - переключение языка «Русский ↔ English» в живом окне: экраны «Настройки», «Моды», «Скины» и главная
   перестраиваются на месте без потери аккаунта и вкладки, значения `language` сохраняются в
   `launcher_config.json` (`ru`/`en`) и применяются при следующем запуске; английская и русская вёрстка
   «Настроек» проверена по снимкам (включая режим «Авто» — «50% RAM · 8 GB» / «50% ОЗУ · 8 ГБ» на машине с 15,5 ГБ ОЗУ);
-- `UiInteractionsQa` (61 проверка) — шрифт интерфейса Russo One, кремовая рамка 12 ед. вокруг фоновой картинки,
+- `UiInteractionsQa` (64 проверки) — шрифт интерфейса Russo One, кремовая рамка 12 ед. вокруг фоновой картинки,
   кнопки Discord и Telegram в сайдбаре над «Настройками» и ссылки `AppConfig.DISCORD_URL`/`TELEGRAM_URL`,
   карточка сборки «NeoForge» / «1.21.1» (цвет при наведении не меняется, клик по стрелке открывает «Настройки»),
+  переключатель «Скрывать лаунчер в игре» в «Настройках» (включён по умолчанию, выключение и повторное включение
+  сохраняются в `launcher_config.json`),
   переключение кнопки
   «Установить» ↔ «Играть» (`PlayButton.IdleMode.INSTALL`/`PLAY`), фильтр никнейма (кириллица, пробелы, символы,
   лимит 16), сообщения валидации, «глазик» (клик по кнопке), синхронизация скрытого и видимого полей, отсутствие
@@ -728,7 +756,8 @@ git push origin v1.0.3
 - Токен сессии хранится только в `session.json` (если включено «Запомнить меня») и отзывается на сервере при выходе.
 - Локальный скин проверяется до записи: сигнатура PNG, декодирование, размеры 64×64 или 64×32, лимит 512 КБ;
   `skin.png` и `head.png` записываются атомарно, битый файл не попадает в кэш.
-- `authlib-injector` и локальный сервер скинов слушают только loopback (`127.0.0.1`) и только на время запущенной игры.
+- Локальный сервер скинов `OfflineSkinServer` слушает только loopback (`127.0.0.1`) и только на время запущенной игры;
+  `authlib-injector` подключается к нему как `-javaagent` и наружу ничего не открывает.
 
 ## Примечания и ограничения
 

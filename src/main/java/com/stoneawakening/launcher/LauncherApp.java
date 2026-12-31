@@ -38,6 +38,9 @@ public final class LauncherApp extends Application {
 
     @Override
     public void start(Stage stage) {
+        // Окно может скрываться на время игры (stage.hide()): не завершаем приложение,
+        // пока последнее окно скрыто; выход выполняется явно через Platform.exit().
+        Platform.setImplicitExit(false);
         if (System.getProperty("java.net.useSystemProxies") == null) {
             System.setProperty("java.net.useSystemProxies", "true");
         }

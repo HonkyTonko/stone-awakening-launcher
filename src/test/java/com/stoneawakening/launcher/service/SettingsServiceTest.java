@@ -80,6 +80,30 @@ class SettingsServiceTest {
     }
 
     @Test
+    void hideLauncherInGameIsEnabledByDefaultAndSavedAcrossReload() throws Exception {
+        LauncherPaths paths = LauncherPaths.of(tmp.resolve("launcher"), tmp.resolve("game"));
+        JsonStore json = new JsonStore();
+        SettingsService first = new SettingsService(paths, json);
+        assertTrue(first.settings().isHideLauncherInGame());
+
+        // Старый конфиг без нового поля: поведение по умолчанию — скрывать лаунчер в игре.
+        Files.writeString(paths.launcherConfigFile(), "{\"ramMb\":8192}", StandardCharsets.UTF_8);
+        SettingsService old = new SettingsService(paths, json);
+        assertTrue(old.settings().isHideLauncherInGame());
+
+        old.settings().setHideLauncherInGame(false);
+        old.save();
+        SettingsService reloaded = new SettingsService(paths, json);
+        assertFalse(reloaded.settings().isHideLauncherInGame());
+        assertTrue(Files.readString(paths.launcherConfigFile(), StandardCharsets.UTF_8)
+                .contains("\"hideLauncherInGame\": false"));
+
+        reloaded.settings().setHideLauncherInGame(true);
+        reloaded.save();
+        assertTrue(new SettingsService(paths, json).settings().isHideLauncherInGame());
+    }
+
+    @Test
     void oldConfigWithoutLanguageFieldUsesRussianAndUnknownLanguageIsNormalized() throws Exception {
         LauncherPaths paths = LauncherPaths.of(tmp.resolve("launcher"), tmp.resolve("game"));
         Files.writeString(paths.launcherConfigFile(), "{\"ramMb\":8192}", StandardCharsets.UTF_8);

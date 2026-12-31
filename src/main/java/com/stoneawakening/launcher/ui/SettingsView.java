@@ -21,7 +21,7 @@ import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 
 /**
- * Экран настроек: RAM, автоподключение к серверу, папка игры и язык интерфейса.
+ * Экран настроек: RAM, автоподключение к серверу, папка игры, скрытие окна в игре и язык интерфейса.
  * Контент собран в левой кремовой колонке (543 px, как карточка сборки на главном экране),
  * чтобы иллюстрация острова справа оставалась открытой.
  */
@@ -40,6 +40,7 @@ public final class SettingsView extends Pane {
     private final Label ramMinLabel;
     private final Label ramMaxLabel;
     private final ToggleSwitch autoConnectToggle;
+    private final ToggleSwitch hideLauncherToggle;
     private final TextField serverField;
     private final Label serverHint;
     private final Label pathValue;
@@ -67,25 +68,25 @@ public final class SettingsView extends Pane {
         maxRamMb = resolveMaxRamMb(settings);
 
         // ---------------- Карточка 1: оперативная память ----------------
-        Card ramCard = new Card(COL_X, 248, COL_W, 172);
+        Card ramCard = new Card(COL_X, 244, COL_W, 152);
         Label ramTitle = Ui.label(Text.RAM_TITLE.tr(), Theme.Weight.BOLD, 23, Theme.DARK_GREEN);
-        ramTitle.relocate(PAD, 12);
+        ramTitle.relocate(PAD, 8);
         Label ramDesc = Ui.label(Text.RAM_DESC.tr(), Theme.Weight.REGULAR, 14.5, Theme.MUTED);
-        ramDesc.relocate(PAD, 66);
+        ramDesc.relocate(PAD, 54);
 
         ramGbLabel = new Label();
         ramGbLabel.setFont(Theme.font(Theme.Weight.EXTRABOLD, 34));
         ramGbLabel.setTextFill(Theme.DARK_GREEN);
         ramGbLabel.setAlignment(Pos.CENTER_RIGHT);
         ramGbLabel.setPrefWidth(170);
-        ramGbLabel.relocate(COL_W - PAD - 170, 8);
+        ramGbLabel.relocate(COL_W - PAD - 170, 4);
 
         ramMbLabel = new Label();
         ramMbLabel.setFont(Theme.font(Theme.Weight.MEDIUM, 13.5));
         ramMbLabel.setTextFill(Theme.MUTED);
         ramMbLabel.setAlignment(Pos.CENTER_RIGHT);
         ramMbLabel.setPrefWidth(190);
-        ramMbLabel.relocate(COL_W - PAD - 190, 45);
+        ramMbLabel.relocate(COL_W - PAD - 190, 41);
 
         ramSlider = new Slider(0, maxSlot(), ramToSlot(settings.getRamMb()));
         ramSlider.getStyleClass().add("ram-slider");
@@ -96,48 +97,48 @@ public final class SettingsView extends Pane {
         ramSlider.setPrefWidth(INNER_W);
         ramSlider.setMinWidth(INNER_W);
         ramSlider.setMaxWidth(INNER_W);
-        ramSlider.relocate(PAD - 4, 96);
+        ramSlider.relocate(PAD - 4, 82);
         ramSlider.setFocusTraversable(false);
 
         ramMinLabel = Ui.label(Text.RAM_AUTO.tr(), Theme.Weight.MEDIUM, 13.5, Theme.MUTED);
-        ramMinLabel.relocate(PAD, 134);
+        ramMinLabel.relocate(PAD, 118);
         ramMaxLabel = Ui.label(Ui.formatRam(maxRamMb), Theme.Weight.MEDIUM, 13.5, Theme.MUTED);
         ramMaxLabel.setPrefWidth(140);
         ramMaxLabel.setAlignment(Pos.CENTER_RIGHT);
-        ramMaxLabel.relocate(COL_W - PAD - 140, 134);
+        ramMaxLabel.relocate(COL_W - PAD - 140, 118);
 
         ramCard.getChildren().addAll(ramTitle, ramDesc, ramGbLabel, ramMbLabel, ramSlider, ramMinLabel, ramMaxLabel);
 
         // ---------------- Карточка 2: автоподключение ----------------
-        Card connectCard = new Card(COL_X, 432, COL_W, 176);
+        Card connectCard = new Card(COL_X, 406, COL_W, 158);
         Label connectTitle = Ui.label(Text.CONNECT_TITLE.tr(), Theme.Weight.BOLD, 23, Theme.DARK_GREEN);
-        connectTitle.relocate(PAD, 12);
+        connectTitle.relocate(PAD, 8);
         Label connectDesc = Ui.label(Text.CONNECT_DESC.tr(), Theme.Weight.REGULAR, 14.5, Theme.MUTED);
-        connectDesc.relocate(PAD, 44);
+        connectDesc.relocate(PAD, 40);
 
         autoConnectToggle = new ToggleSwitch(settings.isAutoConnectToServer());
-        autoConnectToggle.relocate(COL_W - PAD - 48, 16);
+        autoConnectToggle.relocate(COL_W - PAD - 48, 10);
         autoConnectToggle.setTooltip(new Tooltip(Text.CONNECT_TOOLTIP.tr()));
 
         serverField = new TextField(settings.getServerAddress() == null ? "" : settings.getServerAddress());
         serverField.getStyleClass().add("ui-field");
         serverField.setPromptText(Text.SERVER_PROMPT.tr());
         serverField.setFont(Theme.font(Theme.Weight.MEDIUM, 16));
-        serverField.setPrefSize(INNER_W, 42);
-        serverField.setMinSize(INNER_W, 42);
-        serverField.setMaxSize(INNER_W, 42);
-        serverField.relocate(PAD, 72);
+        serverField.setPrefSize(INNER_W, 40);
+        serverField.setMinSize(INNER_W, 40);
+        serverField.setMaxSize(INNER_W, 40);
+        serverField.relocate(PAD, 64);
 
         serverHint = Ui.wrappingLabel(Text.SERVER_HINT.tr(), Theme.Weight.REGULAR, 13.5, Theme.MUTED);
         serverHint.setPrefWidth(INNER_W);
-        serverHint.relocate(PAD, 122);
+        serverHint.relocate(PAD, 110);
 
         connectCard.getChildren().addAll(connectTitle, connectDesc, autoConnectToggle, serverField, serverHint);
 
         // ---------------- Карточка 3: папка игры ----------------
-        Card folderCard = new Card(COL_X, 620, COL_W, 150);
+        Card folderCard = new Card(COL_X, 574, COL_W, 132);
         Label folderTitle = Ui.label(Text.FOLDER_TITLE.tr(), Theme.Weight.BOLD, 23, Theme.DARK_GREEN);
-        folderTitle.relocate(PAD, 12);
+        folderTitle.relocate(PAD, 8);
 
         Button openFolder = new Button(Text.FOLDER_OPEN.tr());
         openFolder.getStyleClass().add("ui-button-primary");
@@ -146,7 +147,7 @@ public final class SettingsView extends Pane {
         openFolder.setPrefSize(174, 42);
         openFolder.setMinSize(174, 42);
         openFolder.setMaxSize(174, 42);
-        openFolder.relocate(COL_W - PAD - 174, 10);
+        openFolder.relocate(COL_W - PAD - 174, 8);
         openFolder.setFocusTraversable(false);
         openFolder.setOnAction(e -> root.openGameFolder());
         Motion.pressable(openFolder, 1.03, 0.96);
@@ -159,22 +160,35 @@ public final class SettingsView extends Pane {
         pathValue.setTextOverrun(OverrunStyle.ELLIPSIS);
         pathValue.setMaxWidth(INNER_W);
         pathValue.setPrefWidth(INNER_W);
-        pathValue.relocate(PAD, 54);
+        pathValue.relocate(PAD, 44);
         Tooltip.install(pathValue, new Tooltip("%APPDATA%\\.stoneawakening\n" + actualPath));
 
         Label folderNote = Ui.wrappingLabel(Text.FOLDER_NOTE.tr(), Theme.Weight.REGULAR, 13.5, Theme.MUTED);
         folderNote.setPrefWidth(INNER_W);
-        folderNote.relocate(PAD, 92);
+        folderNote.relocate(PAD, 84);
 
         folderCard.getChildren().addAll(folderTitle, openFolder, pathValue, folderNote);
 
-        // ---------------- Карточка 4: язык интерфейса ----------------
-        Card languageCard = new Card(COL_X, 784, COL_W, 94);
+        // ---------------- Карточка 4: скрытие лаунчера в игре ----------------
+        Card hideCard = new Card(COL_X, 716, COL_W, 84);
+        Label hideTitle = Ui.label(Text.HIDE_TITLE.tr(), Theme.Weight.BOLD, 23, Theme.DARK_GREEN);
+        hideTitle.relocate(PAD, 8);
+        Label hideDesc = Ui.wrappingLabel(Text.HIDE_DESC.tr(), Theme.Weight.REGULAR, 14.5, Theme.MUTED);
+        hideDesc.setPrefWidth(INNER_W);
+        hideDesc.relocate(PAD, 44);
+
+        hideLauncherToggle = new ToggleSwitch(settings.isHideLauncherInGame());
+        hideLauncherToggle.relocate(COL_W - PAD - 48, 10);
+        hideLauncherToggle.setTooltip(new Tooltip(Text.HIDE_TOOLTIP.tr()));
+        hideCard.getChildren().addAll(hideTitle, hideDesc, hideLauncherToggle);
+
+        // ---------------- Карточка 5: язык интерфейса ----------------
+        Card languageCard = new Card(COL_X, 810, COL_W, 84);
         Label languageTitle = Ui.label(Text.LANGUAGE_TITLE.tr(), Theme.Weight.BOLD, 23, Theme.DARK_GREEN);
-        languageTitle.relocate(PAD, 12);
+        languageTitle.relocate(PAD, 8);
         Label languageDesc = Ui.wrappingLabel(Text.LANGUAGE_DESC.tr(), Theme.Weight.REGULAR, 14, Theme.MUTED);
         languageDesc.setPrefWidth(INNER_W);
-        languageDesc.relocate(PAD, 56);
+        languageDesc.relocate(PAD, 50);
 
         languageRu = languageButton(Text.LANGUAGE_RU.tr(), 116);
         languageEn = languageButton(Text.LANGUAGE_EN.tr(), 104);
@@ -182,15 +196,15 @@ public final class SettingsView extends Pane {
         languageEn.setOnAction(e -> root.changeLanguage(L10n.ENGLISH));
         HBox languageBox = new HBox(8, languageRu, languageEn);
         languageBox.setAlignment(Pos.CENTER_LEFT);
-        languageBox.relocate(COL_W - PAD - 228, 12);
+        languageBox.relocate(COL_W - PAD - 228, 8);
         languageCard.getChildren().addAll(languageTitle, languageDesc, languageBox);
 
         Label footer = Ui.label(Text.SETTINGS_FOOTER.tr(AppConfig.CURRENT_LAUNCHER_VERSION,
                         AppConfig.TARGET_PROFILE_ID),
                 Theme.Weight.MEDIUM, 12.5, Theme.MUTED);
-        footer.relocate(170, 896);
+        footer.relocate(170, 906);
 
-        getChildren().addAll(title, subtitle, ramCard, connectCard, folderCard, languageCard, footer);
+        getChildren().addAll(title, subtitle, ramCard, connectCard, folderCard, hideCard, languageCard, footer);
 
         // ---------------- Реакции ----------------
         saveDebounce.setOnFinished(e -> ctx.settingsService.save());
@@ -217,6 +231,14 @@ public final class SettingsView extends Pane {
                 updating = false;
             }
             updateServerFieldState();
+            ctx.settingsService.save();
+        });
+
+        hideLauncherToggle.setOnToggle(on -> {
+            if (updating) {
+                return;
+            }
+            settings.setHideLauncherInGame(on);
             ctx.settingsService.save();
         });
 
@@ -247,6 +269,7 @@ public final class SettingsView extends Pane {
         updateRamLabels(slotToRam(ramToSlot(settings.getRamMb())));
         ramMaxLabel.setText(Ui.formatRam(maxRamMb));
         autoConnectToggle.setSelected(settings.isAutoConnectToServer());
+        hideLauncherToggle.setSelected(settings.isHideLauncherInGame());
         serverField.setText(settings.getServerAddress() == null ? "" : settings.getServerAddress());
         styleLanguageButton(languageRu, L10n.RUSSIAN.equals(L10n.languageCode()));
         styleLanguageButton(languageEn, L10n.ENGLISH.equals(L10n.languageCode()));
